@@ -179,6 +179,13 @@ html.quadro-aberto,html.quadro-aberto body{overflow:hidden;overscroll-behavior:n
 .lapis[aria-pressed="true"]{background:var(--focus);color:#fff;border-color:var(--focus)}
 
 body:has(#barra-q:not([hidden])) main{padding-bottom:calc(170px + env(safe-area-inset-bottom))}
+.festa{max-width:640px;margin:10px auto 0;border-radius:var(--r);padding:14px 16px;background:var(--okbg);border:2px solid var(--ok);animation:festa-pula .5s cubic-bezier(.3,1.6,.5,1)}
+.festa b{display:block;font-size:1.25rem;color:var(--ok);margin-bottom:4px}
+.festa p{margin:4px 0 0}
+@keyframes festa-pula{from{transform:scale(.85);opacity:0}to{transform:scale(1);opacity:1}}
+.confete{position:fixed;inset:0;pointer-events:none;z-index:999;overflow:hidden}
+.confete i{position:absolute;top:-12px;width:8px;height:12px;border-radius:2px;animation:confete-cai linear forwards}
+@keyframes confete-cai{to{transform:translate(var(--dx),105vh) rotate(720deg)}}
 
 </style>
 </head>
@@ -488,13 +495,14 @@ body:has(#barra-q:not([hidden])) main{padding-bottom:calc(170px + env(safe-area-
       if (sim) { const rest = sim.limite ? sim.limite - (Date.now() - sim.inicio) / 1000 : (Date.now() - sim.inicio) / 1000; tempoEl.lastChild.textContent = fmtT(rest); if (sim.limite && rest <= 0) { clearInterval(S.timer); finalizaSim(); } }
       else tempoEl.lastChild.textContent = fmtT((Date.now() - S.t0) / 1000);
     };
-    tick(); S.timer = setInterval(tick, 1000);
+    // fora do simulado não tem relógio: é hora de aprender com calma
+    if (sim) { tick(); S.timer = setInterval(tick, 1000); }
 
     const barra = $('#barra-q');
     const bPrev = el('button', { class: 'btn icon', title: 'Anterior', 'aria-label': 'Anterior', disabled: S.pos === 0, onclick: () => { S.pos--; ir('q/' + S.fila[S.pos]); } }, ic('left'));
     const bNext = el('button', { class: 'btn icon', title: 'Próxima', 'aria-label': 'Próxima', disabled: S.pos >= S.fila.length - 1 && S.modo !== 'fx', onclick: proxima }, ic('right'));
     const bOk = el('button', { class: 'btn primary', style: 'flex:1', disabled: true });
-    barra.querySelector('.in').replaceChildren(bPrev, Rascunho.botaoLapis(), tempoEl, el('span', { class: 'grow' }), bOk, bNext);
+    barra.querySelector('.in').replaceChildren(...[bPrev, Rascunho.botaoLapis(), sim ? tempoEl : null, el('span', { class: 'grow' }), bOk, bNext].filter(Boolean));
     barra.hidden = false;
 
     if (q.tipo === 'discursiva') return discursiva(q, zona, bOk, mostraTudo, r);
@@ -543,6 +551,7 @@ body:has(#barra-q:not([hidden])) main{padding-bottom:calc(170px + env(safe-area-
       zona.append(el('div', { class: 'resultado ' + (ok ? 'ok' : 'err') }, ic(ok ? 'check' : 'x'),
         el('div', {}, el('b', { text: ok ? 'Acertou!' : `Errou. A resposta é ${q.gab}.` }),
           el('div', { class: 'small', text: enem ? (q.nivel ? `Nível TRI ${q.nivel}` : '') : 'A resolução comentada apareceu no fim da imagem da questão.' }))));
+      if (ok && novo) zona.append(festa(q));
       if (!ok && S.modo !== 'fx') zona.append(blocoErrei(q));
       else if (!ok && S.modo === 'fx') zona.append(el('p', { class: 'small muted', style: 'text-align:center', text: 'Esta também volta na revisão.' }));
       bOk.textContent = S.pos < S.fila.length - 1 || S.modo === 'fx' ? 'Próxima' : 'Concluir'; bOk.disabled = false;
@@ -562,10 +571,53 @@ body:has(#barra-q:not([hidden])) main{padding-bottom:calc(170px + env(safe-area-
     bOk.onclick = revela;
     function avaliado(k) {
       avaliacao.querySelectorAll('.chip').forEach((c, i) => c.setAttribute('aria-pressed', String(['ok', 'parcial', 'err'][i] === k)));
-      zona.querySelectorAll('.errei').forEach((x) => x.remove());
+      zona.querySelectorAll('.errei,.festa').forEach((x) => x.remove());
       if (k !== 'ok') zona.append(blocoErrei(q));
+      else if (novo) zona.append(festa(q));
     }
+    let novo = false;
+    avaliacao.querySelectorAll('.chip').forEach((c) => c.addEventListener('click', () => { novo = true; }, true));
     if (r && S.modo === 'livre') { revela(); avaliado(r.ok); }
+  }
+
+  // ---------- comemoração ao acertar ----------
+  const pick = (a) => a[Math.floor(Math.random() * a.length)];
+  function festa(q) {
+    const todas = Object.entries(P.r).filter(([id]) => BY.has(id) || id.startsWith('N'));
+    const ordem = todas.slice().sort((a, b) => a[1].d - b[1].d);
+    // sequência de acertos atual
+    let seq = 0; for (let i = ordem.length - 1; i >= 0 && acertou(ordem[i][1]); i--) seq++;
+    const totalOk = todas.filter(([, r]) => acertou(r)).length;
+    const taxa = (arr) => arr.length ? Math.round(100 * arr.filter(([, r]) => acertou(r)).length / arr.length) : null;
+    // comparação: últimas 20 x as 20 anteriores
+    const recentes = taxa(ordem.slice(-20)), antes = ordem.length >= 30 ? taxa(ordem.slice(-40, -20)) : null;
+    // tópico
+    const tp = ordem.filter(([id]) => { const x = BY.get(id); return x && x.m === q.m && x.t === q.t; });
+    const tpOk = tp.filter(([, r]) => acertou(r)).length;
+    const nomeT = (topo(q.m, q.t) || {}).nome || 'este tópico';
+    const frases = [];
+    frases.push(pick(['Mandou muito bem! 🎉', 'Isso aí!! 🔥', 'Arrasou! 💪', 'Que orgulho! ✨', 'Perfeito! 🚀', 'É disso que eu tô falando! 🙌']));
+    if (seq >= 3) frases.push(`${seq} acertos seguidos! Você está pegando o ritmo.`);
+    if (antes !== null && recentes > antes) frases.push(`Seu acerto subiu de ${antes}% para ${recentes}% nas últimas questões. Você está aprendendo de verdade!`);
+    else if (recentes !== null && ordem.length >= 10 && recentes >= 70) frases.push(`${recentes}% de acerto nas últimas questões. Nível de aprovação!`);
+    if (P.srs[q.id]) frases.push('Essa você já tinha errado antes, e agora acertou. É assim que se aprende!');
+    else if (tpOk >= 2) frases.push(`Já são ${tpOk} acertos em ${nomeT}. Esse conteúdo está ficando seu.`);
+    if ([10, 25, 50, 100, 150, 200, 300, 400].includes(totalOk)) frases.push(`🏆 Marca de ${totalOk} questões certas!`);
+    if (frases.length === 1) frases.push(pick(['Cada acerto é um passo a mais rumo ao Einstein.', 'Você está melhorando a cada questão.', 'Continua assim que a vaga vem!', 'Seu cérebro agradece. Bora pra próxima!']));
+    confete();
+    return el('div', { class: 'festa' }, el('b', { text: frases[0] }), ...frases.slice(1).map((f) => el('p', { text: f })));
+  }
+  function confete() {
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const cores = ['#257de0', '#f47230', '#00b894', '#f2a600', '#e84393'];
+    const box = el('div', { class: 'confete', 'aria-hidden': 'true' });
+    for (let i = 0; i < 60; i++) {
+      const p = el('i'); p.style.left = Math.random() * 100 + 'vw'; p.style.background = pick(cores);
+      p.style.animationDelay = Math.random() * 0.4 + 's'; p.style.animationDuration = 1.6 + Math.random() * 1.2 + 's';
+      p.style.setProperty('--dx', (Math.random() * 160 - 80) + 'px'); box.append(p);
+    }
+    document.body.append(box); setTimeout(() => box.remove(), 3500);
+    if (navigator.vibrate) navigator.vibrate(40);
   }
 
   // ---------- "Errei, e agora?" ----------
