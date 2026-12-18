@@ -194,6 +194,7 @@ body:has(#barra-q:not([hidden])) main{padding-bottom:calc(170px + env(safe-area-
 .md .formula{font-family:ui-monospace,Consolas,monospace;background:var(--soft);border-left:4px solid var(--focus);padding:10px 14px;border-radius:8px;margin:10px 0;overflow-x:auto;white-space:pre-wrap}
 .md .pegadinha{background:var(--errbg);border-radius:10px;padding:10px 14px;margin:10px 0}.md .pegadinha b{color:var(--err);margin-right:6px}
 .md .dica{background:var(--okbg);border-radius:10px;padding:10px 14px;margin:10px 0}
+.naosei{border-style:dashed}.naosei-box h2{margin-bottom:4px}
 
 </style>
 </head>
@@ -311,7 +312,7 @@ body:has(#barra-q:not([hidden])) main{padding-bottom:calc(170px + env(safe-area-
       else vInicio(main);
     } catch (e) { console.error(e); main.append(el('div', { class: 'card' }, el('h2', { text: 'Algo deu errado nesta tela' }), el('p', { class: 'muted', text: String(e.message || e) }))); }
   }
-  function abreFila(ids, modo, origem, pos) { S.fila = ids; S.pos = pos || 0; S.modo = modo; S.origem = origem || null; if (ids.length) ir('q/' + ids[S.pos]); else toast('Nenhuma questão aqui.'); }
+  function abreFila(ids, modo, origem, pos) { if (modo !== 'fx') S.pilha = null; S.fila = ids; S.pos = pos || 0; S.modo = modo; S.origem = origem || null; if (ids.length) ir('q/' + ids[S.pos]); else toast('Nenhuma questão aqui.'); }
   function sorteia(ids, origem) { const f = emb(ids.filter((id) => !P.r[id])); const resto = emb(ids.filter((id) => P.r[id])); abreFila(f.concat(resto), 'livre', origem); }
 
   // ---------- telas ----------
@@ -518,12 +519,14 @@ body:has(#barra-q:not([hidden])) main{padding-bottom:calc(170px + env(safe-area-
   }
   function voltar() {
     if (S.modo === 'sim') { if (!confirm('Sair do simulado? O tempo continua contando e você pode voltar pela aba Simulado.')) return; ir('simulado'); return; }
+    if (S.modo === 'fx' && S.pilha) return retoma();
     const o = S.origem || 'inicio'; S.modo = 'livre'; ir(o);
   }
+  function retoma() { const p = S.pilha; S.pilha = null; Object.assign(S, p); ir('q/' + S.fila[S.pos]); }
   function proxima() {
     if (S.pos < S.fila.length - 1) { S.pos++; ir('q/' + S.fila[S.pos]); return; }
     const o = S.origem || 'inicio', m = S.modo; S.modo = 'livre';
-    if (m === 'fx') { toast('Fixação concluída!'); ir(o); return; }
+    if (m === 'fx') { toast('Fixação concluída!'); if (S.pilha) return retoma(); ir(o); return; }
     if (m === 'rev') { toast('Revisão concluída!'); ir('revisar'); return; }
     toast('Fim da lista.'); ir(o);
   }
@@ -604,6 +607,7 @@ body:has(#barra-q:not([hidden])) main{padding-bottom:calc(170px + env(safe-area-
       botoes[l] = b; lista.append(b);
     });
     zona.append(lista, el('p', { class: 'small muted', style: 'text-align:center;margin:6px 0 0', text: 'Toque longo numa letra para riscar' }));
+    if (!sim && !r) zona.append(botaoNaoSei(q, zona));
     function risca(l) { if (st.revelado) return; st.riscadas.has(l) ? st.riscadas.delete(l) : st.riscadas.add(l); botoes[l].classList.toggle('riscada'); }
     function escolhe(l) {
       if (st.revelado) return;
@@ -646,6 +650,7 @@ body:has(#barra-q:not([hidden])) main{padding-bottom:calc(170px + env(safe-area-
       el('div', { class: 'chips' }, [['ok', 'Acertei tudo'], ['parcial', 'Acertei parte'], ['err', 'Errei']].map(([k, t]) =>
         el('button', { class: 'chip', onclick: () => { registra(q.id, { ok: k, t: Math.round((Date.now() - S.t0) / 1000) }); avaliado(k); } }, t))));
     zona.append(el('p', { class: 'small muted', style: 'max-width:640px;margin:14px auto 0', text: 'Resolva no rascunho (lápis na barra de baixo ou a folha abaixo) e depois veja a resolução.' }), avaliacao);
+    if (!r) zona.append(botaoNaoSei(q, zona));
     const revela = () => { mostraTudo(); avaliacao.hidden = false; bOk.textContent = 'Próxima'; bOk.onclick = proxima; clearInterval(S.timer); };
     bOk.onclick = revela;
     function avaliado(k) {
@@ -697,6 +702,23 @@ body:has(#barra-q:not([hidden])) main{padding-bottom:calc(170px + env(safe-area-
     }
     document.body.append(box); setTimeout(() => box.remove(), 3500);
     if (navigator.vibrate) navigator.vibrate(40);
+  }
+
+  // ---------- "Não sei fazer": aprende antes de tentar, sem contar como erro ----------
+  function botaoNaoSei(q, zona) {
+    const b = el('button', { class: 'btn sm naosei', type: 'button', onclick: () => { b.remove(); zona.append(blocoNaoSei(q)); } }, ic('book'), 'Não sei fazer, quero aprender');
+    return el('div', { style: 'text-align:center;margin-top:12px' }, b);
+  }
+  function blocoNaoSei(q) {
+    const tp = topo(q.m, q.t), fx = fixacaoPara(q);
+    const guarda = () => { S.pilha = { fila: S.fila, pos: S.pos, modo: S.modo === 'fx' ? 'livre' : S.modo, origem: S.origem }; };
+    return el('section', { class: 'errei naosei-box' }, el('h2', { text: 'Bora aprender isso 💡' }),
+      el('p', { class: 'small muted', style: 'margin-top:0', text: 'Nada foi marcado como erro. Estude, treine e depois volte para esta questão.' }),
+      el('div', { class: 'passo' }, el('span', { class: 'nro', text: '1' }), el('div', { style: 'flex:1' }, el('b', { text: 'Leia a matéria' }), el('div', { class: 'small muted', text: tp.nome }),
+        el('button', { class: 'btn sm', style: 'margin-top:8px', onclick: () => ir(`estudo/${q.m}/${q.t}`) }, ic('book'), 'Abrir a matéria'))),
+      el('div', { class: 'passo' }, el('span', { class: 'nro', text: '2' }), el('div', { style: 'flex:1' }, el('b', { text: 'Treine com 3 questões mais fáceis' }),
+        fx.length ? el('button', { class: 'btn sm primary', style: 'margin-top:8px', onclick: () => { guarda(); abreFila(fx, 'fx', 'q/' + q.id); } }, ic('target'), `Fazer as ${fx.length} questões`) : el('div', { class: 'small muted', text: 'Não sobrou questão de treino deste tópico.' }))),
+      el('div', { class: 'passo' }, el('span', { class: 'nro', text: '3' }), el('div', {}, el('b', { text: 'Volte e tente esta' }), el('div', { class: 'small muted', text: 'Depois do treino, o app traz você de volta para cá.' }))));
   }
 
   // ---------- "Errei, e agora?" ----------
