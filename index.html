@@ -195,6 +195,7 @@ body:has(#barra-q:not([hidden])) main{padding-bottom:calc(170px + env(safe-area-
 .md .pegadinha{background:var(--errbg);border-radius:10px;padding:10px 14px;margin:10px 0}.md .pegadinha b{color:var(--err);margin-right:6px}
 .md .dica{background:var(--okbg);border-radius:10px;padding:10px 14px;margin:10px 0}
 .naosei{border-style:dashed}.naosei-box h2{margin-bottom:4px}
+.estudar-hero{display:flex;align-items:center;gap:14px;width:100%;text-align:left;margin:14px 0;padding:18px;border-radius:var(--r);border:0;cursor:pointer;color:#fff;background:linear-gradient(135deg,#257de0,#00b894);font:inherit}.estudar-hero .ico{display:grid;place-items:center;width:46px;height:46px;border-radius:12px;background:rgba(255,255,255,.2);flex:none}.estudar-hero b{display:block;font-size:1.3rem}.estudar-hero span{opacity:.92;font-size:.9rem}.estudar-hero>div{flex:1}.estudar-hero svg{flex:none}
 
 </style>
 </head>
@@ -341,16 +342,22 @@ body:has(#barra-q:not([hidden])) main{padding-bottom:calc(170px + env(safe-area-
           el('div', { class: 'stat' }, el('b', { text: feitas.length + '/' + todas.length }), el('span', { text: 'questões feitas' })),
           el('div', { class: 'stat' }, el('b', { text: feitas.length ? pct(certas.length, feitas.length) + '%' : '—' }), el('span', { text: 'de acerto' })),
           el('div', { class: 'stat' }, el('b', { text: rev }), el('span', { text: 'para revisar hoje' })))),
+      botaoEstudar(),
       el('div', { class: 'acoes' },
         acao('repeat', 'var(--err)', rev ? `Revisão de hoje (${rev})` : 'Revisão em dia', rev ? 'Questões que você errou e voltaram agora' : 'Nada vencendo hoje', () => rev ? abreFila(emb(pendentesRev()), 'rev', 'revisar') : ir('revisar')),
         acao('shuffle', 'var(--focus)', 'Treino rápido', '10 objetivas inéditas, todas as matérias', () => abreFila(emb(objetivas().filter((q) => !P.r[q.id]).map((q) => q.id)).slice(0, 10), 'livre', 'inicio')),
-        acao('shuffle', 'var(--fis)', 'Misturar temas', 'Escolha os temas e treine só eles', () => ir('mix')),
         acao('clock', 'var(--mat)', 'Simulado', '25 objetivas no formato da prova, com tempo', () => ir('simulado')),
         acao('chart', 'var(--qui)', 'O que mais cai', 'Distribuição por matéria e tópico', () => ir('dist'))),
       el('h2', { style: 'margin-top:22px', text: 'Matérias' }), cartoesMaterias());
     const erros = Object.entries(P.r).filter(([id, r]) => errou(r) && BY.has(id) && !isEnem(id)).sort((a, b) => b[1].d - a[1].d).slice(0, 5);
     if (erros.length) main.append(el('h2', { style: 'margin-top:22px', text: 'Últimos erros' }), el('div', { class: 'lista' }, erros.map(([id]) => itemQ(pega(id), erros.map(([x]) => x), 'inicio'))));
     main.append(el('p', { class: 'small muted', style: 'margin-top:24px' }, el('a', { href: '#mais', text: 'Backup, modo offline e sobre o app' })));
+  }
+  function botaoEstudar() {
+    let cfg = {}; try { cfg = JSON.parse(localStorage.getItem('ein-mix-v1')) || {}; } catch (e) {}
+    const sel = (cfg.sel || []).map((k) => { const [m, t] = k.split('/'); return (topo(m, t) || {}).nome; }).filter(Boolean);
+    const sub = sel.length ? 'Últimos temas: ' + (sel.length > 3 ? sel.slice(0, 3).join(', ') + ` e mais ${sel.length - 3}` : sel.join(', ')) : 'Escolha os temas (ex.: Funções + Razão + Geometria) e misture';
+    return el('button', { class: 'estudar-hero', type: 'button', onclick: () => ir('mix') }, el('span', { class: 'ico' }, ic('shuffle')), el('div', {}, el('b', { text: 'Estudar' }), el('span', { text: sub })), ic('right'));
   }
   function acao(icone, cor, t, s, fn) { return el('button', { class: 'acao', type: 'button', onclick: fn }, el('span', { class: 'ico', style: `background:${cor}` }, ic(icone)), el('div', {}, el('b', { text: t }), el('span', { text: s }))); }
   function cartoesMaterias() {
@@ -363,7 +370,7 @@ body:has(#barra-q:not([hidden])) main{padding-bottom:calc(170px + env(safe-area-
         el('div', { class: 'small muted', text: `${r.feitas} de ${r.total} feitas` + (r.feitas ? ` · ${pct(r.certas, r.feitas)}% de acerto` : '') }));
     }));
   }
-  function vMaterias(main) { main.append(el('h1', { text: 'Matérias' }), el('p', { class: 'muted', text: 'Escolha uma matéria para ver os tópicos e as questões.' }), el('div', { class: 'acoes', style: 'margin-bottom:14px' }, acao('shuffle', 'var(--fis)', 'Misturar temas', 'Escolha vários temas e treine só eles', () => ir('mix'))), cartoesMaterias()); }
+  function vMaterias(main) { main.append(el('h1', { text: 'Matérias' }), el('p', { class: 'muted', text: 'Escolha uma matéria para ver os tópicos e as questões.' }), el('div', { class: 'acoes', style: 'margin-bottom:14px' }, acao('shuffle', 'var(--fis)', 'Estudar misturado', 'Escolha vários temas e treine só eles', () => ir('mix'))), cartoesMaterias()); }
 
   function topicoInfo(m, t) { return ANALISE.topicos.find((x) => x.materia === m && x.topico === t); }
   function questoesTopico(m, t) { return QS.filter((q) => q.tipo !== 'anulada' && ((q.m === m && q.t === t) || (q.st === t && q.sm === m))); }
@@ -476,7 +483,7 @@ body:has(#barra-q:not([hidden])) main{padding-bottom:calc(170px + env(safe-area-
       return ineditas ? ids.filter((id) => !P.r[id]) : ids;
     };
     const bGo = el('button', { class: 'btn primary', style: 'width:100%', onclick: () => { const ids = pool(); if (!ids.length) return toast('Escolha pelo menos um tema com questões.'); salva(); sorteia(ids, 'mix'); } });
-    const atual = () => { const n = pool().length; bGo.disabled = !n; bGo.textContent = sel.size ? `Misturar ${n} questões de ${sel.size} tema${sel.size > 1 ? 's' : ''}` : 'Escolha os temas'; salva(); };
+    const atual = () => { const n = pool().length; bGo.disabled = !n; bGo.textContent = sel.size ? `Estudar ${n} questões de ${sel.size} tema${sel.size > 1 ? 's' : ''}` : 'Escolha os temas'; salva(); };
     const blocos = META.ordem.map((m) => {
       const ts = META.topicos[m].filter((t) => questoesTopico(m, t.id).length || ENEM.some((q) => q.m === m && q.t === t.id));
       const chips = ts.map((t) => {
@@ -488,7 +495,7 @@ body:has(#barra-q:not([hidden])) main{padding-bottom:calc(170px + env(safe-area-
       return el('div', { class: 'card mixm' }, el('div', { class: 'mixh' }, el('h2', {}, el('span', { class: 'dot', style: `background:${COR[m]};width:12px;height:12px;margin-right:8px` }), nomeM(m)), todos), el('div', { class: 'chips' }, chips));
     });
     const opc = (txt, get, set) => { const c = el('button', { class: 'chip', type: 'button', 'aria-pressed': String(get()), onclick: () => { set(!get()); c.setAttribute('aria-pressed', String(get())); atual(); } }, txt); return c; };
-    main.append(el('h1', { text: 'Misturar temas' }), el('p', { class: 'muted', style: 'margin-top:0', text: 'Escolha os temas e o app embaralha as questões só deles, sem relógio.' }),
+    main.append(el('h1', { text: 'Estudar' }), el('p', { class: 'muted', style: 'margin-top:0', text: 'Marque os temas que quer treinar. O app sorteia questões só deles, misturadas e sem relógio.' }),
       el('div', { class: 'chips', style: 'margin:0 0 12px' },
         opc('Incluir questões do ENEM', () => enemOn, (v) => { enemOn = v; }),
         opc('Só as que eu não fiz', () => ineditas, (v) => { ineditas = v; }),
@@ -666,6 +673,22 @@ body:has(#barra-q:not([hidden])) main{padding-bottom:calc(170px + env(safe-area-
 
   // ---------- comemoração ao acertar ----------
   const pick = (a) => a[Math.floor(Math.random() * a.length)];
+  const TITULOS = ['Mandou muito bem! 🎉', 'Isso aí!! 🔥', 'Arrasou! 💪', 'Que orgulho! ✨', 'Perfeito! 🚀', 'É disso que eu tô falando! 🙌',
+    'GOOOOL! ⚽', 'Cirúrgico! 🩺', 'Brabo demais! 😎', 'Na mosca! 🎯', 'Aula dada! 📚', 'Sem chance pro erro! 🛡️', 'Que isso, hein?! 🩻',
+    'Tá voando! ✈️', 'Acertou com estilo! 💅', 'Calculou e matou! 🧮', 'Diagnóstico correto! 🔬', 'Monstro! 👹', 'Craque! ⭐', 'Lindo de ver! 🌈',
+    'Bateu e voltou! 🏓', 'Xeque-mate! ♟️', 'Inacreditável! 🤯', 'Tá on fire! 🔥🔥', 'Respeita! 🫡', 'Show de bola! 🏀', 'Mais um pra conta! ➕'];
+  const PIADAS = ['Cada acerto é um passo a mais rumo ao Einstein.', 'Você está melhorando a cada questão.', 'Continua assim que a vaga vem!', 'Seu cérebro agradece. Bora pra próxima!',
+    'Seus neurônios estão fazendo sinapse em ritmo de festa. 🧠🎶', 'Se continuar assim, o jaleco já pode ir pra lavanderia. 🥼',
+    'A banca do Einstein acabou de sentir um calafrio. 🥶', 'Suas mitocôndrias estão produzindo ATP de orgulho. ⚡',
+    'Isso foi mais limpo que centro cirúrgico. 🧼', 'Daqui a pouco o app vai pedir pra você me ensinar. 😅',
+    'Futuro jaleco branco passando… abram caminho! 🚑', 'Seu QI acabou de subir uns pontinhos. 📈', 'A dopamina agradece. Mais uma? 😏',
+    'Newton, Mendel e Lavoisier estão aplaudindo de pé. 👏', 'Se acerto desse fosse plantão, você tava de folga. 😴',
+    'Questão resolvida, ego intacto, café ainda quente. ☕', 'Essa foi tão boa que eu quase chorei. 🥲', 'O hipocampo tá gravando tudo. 💾',
+    'Você é a enzima e a questão foi o substrato: encaixe perfeito. 🔑', 'Pressão arterial normal, acerto anormal de bom. 💓',
+    'Mais um tijolinho no prédio da aprovação. 🧱', 'O você de ontem tá impressionado com o você de hoje.', 'Desse jeito o vestibular vai ter medo de você. 👻',
+    'Velocidade de reação: altíssima. Energia de ativação: zero. ⚗️', 'Isso é seleção natural: os acertos sobrevivem. 🦖',
+    'Probabilidade de você passar: aumentando a cada clique. 🎲', 'Tá estudando ou tá passeando? Porque parece fácil! 🚶',
+    'Já pode cobrar consulta. 💸', 'Uma questão por vez, e o sonho vai ficando real. 🌟', 'Só mais uma e você vira lenda. 🏆'];
   function festa(q) {
     const todas = Object.entries(P.r).filter(([id]) => BY.has(id) || id.startsWith('N'));
     const ordem = todas.slice().sort((a, b) => a[1].d - b[1].d);
@@ -680,14 +703,14 @@ body:has(#barra-q:not([hidden])) main{padding-bottom:calc(170px + env(safe-area-
     const tpOk = tp.filter(([, r]) => acertou(r)).length;
     const nomeT = (topo(q.m, q.t) || {}).nome || 'este tópico';
     const frases = [];
-    frases.push(pick(['Mandou muito bem! 🎉', 'Isso aí!! 🔥', 'Arrasou! 💪', 'Que orgulho! ✨', 'Perfeito! 🚀', 'É disso que eu tô falando! 🙌']));
+    frases.push(pick(TITULOS));
     if (seq >= 3) frases.push(`${seq} acertos seguidos! Você está pegando o ritmo.`);
     if (antes !== null && recentes > antes) frases.push(`Seu acerto subiu de ${antes}% para ${recentes}% nas últimas questões. Você está aprendendo de verdade!`);
     else if (recentes !== null && ordem.length >= 10 && recentes >= 70) frases.push(`${recentes}% de acerto nas últimas questões. Nível de aprovação!`);
     if (P.srs[q.id]) frases.push('Essa você já tinha errado antes, e agora acertou. É assim que se aprende!');
     else if (tpOk >= 2) frases.push(`Já são ${tpOk} acertos em ${nomeT}. Esse conteúdo está ficando seu.`);
     if ([10, 25, 50, 100, 150, 200, 300, 400].includes(totalOk)) frases.push(`🏆 Marca de ${totalOk} questões certas!`);
-    if (frases.length === 1) frases.push(pick(['Cada acerto é um passo a mais rumo ao Einstein.', 'Você está melhorando a cada questão.', 'Continua assim que a vaga vem!', 'Seu cérebro agradece. Bora pra próxima!']));
+    if (frases.length === 1 || Math.random() < 0.5) frases.push(pick(PIADAS));
     confete();
     return el('div', { class: 'festa' }, el('b', { text: frases[0] }), ...frases.slice(1).map((f) => el('p', { text: f })));
   }
