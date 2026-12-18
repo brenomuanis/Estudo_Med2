@@ -693,7 +693,9 @@ body:has(#barra-q:not([hidden])) main{padding-bottom:calc(170px + env(safe-area-
     const todas = Object.entries(P.r).filter(([id]) => BY.has(id) || id.startsWith('N'));
     const ordem = todas.slice().sort((a, b) => a[1].d - b[1].d);
     // sequência de acertos atual
-    let seq = 0; for (let i = ordem.length - 1; i >= 0 && acertou(ordem[i][1]); i--) seq++;
+    // a sequência recomeça todo dia: conta só as respostas de hoje
+    const inicioDia = new Date().setHours(0, 0, 0, 0);
+    let seq = 0; for (let i = ordem.length - 1; i >= 0 && ordem[i][1].d >= inicioDia && acertou(ordem[i][1]); i--) seq++;
     const totalOk = todas.filter(([, r]) => acertou(r)).length;
     const taxa = (arr) => arr.length ? Math.round(100 * arr.filter(([, r]) => acertou(r)).length / arr.length) : null;
     // comparação: últimas 20 x as 20 anteriores
