@@ -186,6 +186,14 @@ body:has(#barra-q:not([hidden])) main{padding-bottom:calc(170px + env(safe-area-
 .confete{position:fixed;inset:0;pointer-events:none;z-index:999;overflow:hidden}
 .confete i{position:absolute;top:-12px;width:8px;height:12px;border-radius:2px;animation:confete-cai linear forwards}
 @keyframes confete-cai{to{transform:translate(var(--dx),105vh) rotate(720deg)}}
+.mixm{margin-bottom:12px}.mixh{display:flex;align-items:center;justify-content:space-between;gap:8px}.mixh h2{margin:0}
+.mixm .chip[aria-pressed=true]{background:var(--mc);border-color:var(--mc);color:#fff}
+.mixgo{position:sticky;bottom:calc(70px + env(safe-area-inset-bottom));padding:8px 0;z-index:5}
+.md{max-width:720px;line-height:1.6}.md h2{margin:22px 0 8px}.md h3{margin:16px 0 6px}.md ul,.md ol{padding-left:22px}.md li{margin:3px 0}
+.md code{font-family:ui-monospace,Consolas,monospace;background:var(--soft);padding:1px 5px;border-radius:5px;font-size:.92em}
+.md .formula{font-family:ui-monospace,Consolas,monospace;background:var(--soft);border-left:4px solid var(--focus);padding:10px 14px;border-radius:8px;margin:10px 0;overflow-x:auto;white-space:pre-wrap}
+.md .pegadinha{background:var(--errbg);border-radius:10px;padding:10px 14px;margin:10px 0}.md .pegadinha b{color:var(--err);margin-right:6px}
+.md .dica{background:var(--okbg);border-radius:10px;padding:10px 14px;margin:10px 0}
 
 </style>
 </head>
@@ -282,7 +290,7 @@ body:has(#barra-q:not([hidden])) main{padding-bottom:calc(170px + env(safe-area-
     const [v, a, b] = h.split('/');
     clearInterval(S.timer);
     if (v !== 'q') { Rascunho.solta(); $('#barra-q').hidden = true; }
-    const aba = { inicio: 'inicio', materias: 'materias', mat: 'materias', top: 'materias', estudo: 'materias', q: S.modo === 'sim' ? 'simulado' : S.modo === 'rev' ? 'revisar' : 'materias', revisar: 'revisar', simulado: 'simulado', sim: 'simulado', dist: 'dist', mais: 'inicio' }[v] || 'inicio';
+    const aba = { inicio: 'inicio', materias: 'materias', mat: 'materias', top: 'materias', estudo: 'materias', mix: 'materias', q: S.modo === 'sim' ? 'simulado' : S.modo === 'rev' ? 'revisar' : 'materias', revisar: 'revisar', simulado: 'simulado', sim: 'simulado', dist: 'dist', mais: 'inicio' }[v] || 'inicio';
     document.querySelectorAll('.abas button').forEach((x) => x.setAttribute('aria-current', String(x.dataset.go === aba)));
     const main = $('#main');
     main.replaceChildren();
@@ -298,6 +306,7 @@ body:has(#barra-q:not([hidden])) main{padding-bottom:calc(170px + env(safe-area-
       else if (v === 'simulado') vSimulado(main);
       else if (v === 'sim') vSimRes(main);
       else if (v === 'dist') vDist(main);
+      else if (v === 'mix') vMix(main);
       else if (v === 'mais') vMais(main);
       else vInicio(main);
     } catch (e) { console.error(e); main.append(el('div', { class: 'card' }, el('h2', { text: 'Algo deu errado nesta tela' }), el('p', { class: 'muted', text: String(e.message || e) }))); }
@@ -334,6 +343,7 @@ body:has(#barra-q:not([hidden])) main{padding-bottom:calc(170px + env(safe-area-
       el('div', { class: 'acoes' },
         acao('repeat', 'var(--err)', rev ? `Revisão de hoje (${rev})` : 'Revisão em dia', rev ? 'Questões que você errou e voltaram agora' : 'Nada vencendo hoje', () => rev ? abreFila(emb(pendentesRev()), 'rev', 'revisar') : ir('revisar')),
         acao('shuffle', 'var(--focus)', 'Treino rápido', '10 objetivas inéditas, todas as matérias', () => abreFila(emb(objetivas().filter((q) => !P.r[q.id]).map((q) => q.id)).slice(0, 10), 'livre', 'inicio')),
+        acao('shuffle', 'var(--fis)', 'Misturar temas', 'Escolha os temas e treine só eles', () => ir('mix')),
         acao('clock', 'var(--mat)', 'Simulado', '25 objetivas no formato da prova, com tempo', () => ir('simulado')),
         acao('chart', 'var(--qui)', 'O que mais cai', 'Distribuição por matéria e tópico', () => ir('dist'))),
       el('h2', { style: 'margin-top:22px', text: 'Matérias' }), cartoesMaterias());
@@ -352,7 +362,7 @@ body:has(#barra-q:not([hidden])) main{padding-bottom:calc(170px + env(safe-area-
         el('div', { class: 'small muted', text: `${r.feitas} de ${r.total} feitas` + (r.feitas ? ` · ${pct(r.certas, r.feitas)}% de acerto` : '') }));
     }));
   }
-  function vMaterias(main) { main.append(el('h1', { text: 'Matérias' }), el('p', { class: 'muted', text: 'Escolha uma matéria para ver os tópicos e as questões.' }), cartoesMaterias()); }
+  function vMaterias(main) { main.append(el('h1', { text: 'Matérias' }), el('p', { class: 'muted', text: 'Escolha uma matéria para ver os tópicos e as questões.' }), el('div', { class: 'acoes', style: 'margin-bottom:14px' }, acao('shuffle', 'var(--fis)', 'Misturar temas', 'Escolha vários temas e treine só eles', () => ir('mix'))), cartoesMaterias()); }
 
   function topicoInfo(m, t) { return ANALISE.topicos.find((x) => x.materia === m && x.topico === t); }
   function questoesTopico(m, t) { return QS.filter((q) => q.tipo !== 'anulada' && ((q.m === m && q.t === t) || (q.st === t && q.sm === m))); }
@@ -404,17 +414,86 @@ body:has(#barra-q:not([hidden])) main{padding-bottom:calc(170px + env(safe-area-
     const tp = topo(m, t), info = topicoInfo(m, t);
     const subs = [...new Set(questoesTopico(m, t).map((q) => q.sub))];
     const enemT = ENEM.filter((q) => q.m === m && q.t === t);
+    const corpo = el('div', { class: 'conteudo' }, el('p', { class: 'muted', text: 'Carregando a matéria…' }));
+    pegaConteudo().then((C) => {
+      const md = C && C[`${m}/${t}`];
+      corpo.replaceChildren(md ? mdHtml(md) : el('div', { class: 'aviso', text: 'A página deste tópico ainda não foi escrita.' }));
+    }).catch(() => corpo.replaceChildren(el('div', { class: 'aviso', text: 'Não consegui abrir a matéria agora. Tente de novo com internet.' })));
     main.append(el('div', { class: 'estudo' },
       el('div', { class: 'qhead' }, el('button', { class: 'btn sm', onclick: () => history.back() }, ic('left'), 'Voltar')),
       el('h1', {}, el('span', { class: 'dot', style: `background:${COR[m]};width:14px;height:14px` }), tp.nome),
       el('p', { class: 'muted', style: 'margin-top:0', text: nomeM(m) + ' · ' + tp.desc }),
-      el('div', { class: 'aviso', text: 'A página completa deste tópico (teoria, fórmulas, exemplos resolvidos e pegadinhas) ainda vai ser escrita. Por enquanto, veja o que o Einstein já cobrou e treine com as questões.' }),
-      el('div', { class: 'card' }, el('h2', { text: 'O que já caiu' }),
+      corpo,
+      el('div', { class: 'card' }, el('h2', { text: 'O que já caiu no Einstein' }),
         el('p', { class: 'small muted', text: `${info.total} questões em ${META.edicoes.length} provas · caiu em ${Math.round(info.chance * 100)}% delas · ${info.conta_pct}% com conta` }),
         el('ul', {}, subs.map((s) => el('li', { text: s })))),
       el('div', { class: 'grid g2' },
         el('button', { class: 'btn', onclick: () => sorteia(questoesTopico(m, t).map((q) => q.id), `estudo/${m}/${t}`) }, ic('shuffle'), 'Questões do Einstein'),
         enemT.length ? el('button', { class: 'btn', onclick: () => abreFila(enemT.slice().sort((a, b) => (a.nivel || 999) - (b.nivel || 999)).map((q) => q.id), 'livre', `estudo/${m}/${t}`) }, `Treino ENEM, do mais fácil (${enemT.length})`) : null)));
+  }
+
+  // ---------- conteúdo: markdown simples ----------
+  let CONT = null;
+  const pegaConteudo = () => CONT || (CONT = pegaJson('dados/conteudo.json').catch((e) => { CONT = null; throw e; }));
+  const escH = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  const inl = (s) => escH(s).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\*(\S.*?)\*/g, '<i>$1</i>').replace(/`(.+?)`/g, '<code>$1</code>').replace(/\^(\S+?)\^/g, '<sup>$1</sup>').replace(/~(\S+?)~/g, '<sub>$1</sub>');
+  function mdHtml(md) {
+    const out = []; let lista = null;
+    const fecha = () => { if (lista) { out.push(`<${lista}>` + lista_itens.join('') + `</${lista}>`); lista = null; } };
+    let lista_itens = [];
+    const blocos = md.split(/\n/);
+    for (let i = 0; i < blocos.length; i++) {
+      const ln = blocos[i];
+      let mm;
+      if (!ln.trim()) { fecha(); continue; }
+      if ((mm = ln.match(/^(#{2,3}) (.*)/))) { fecha(); out.push(`<h${mm[1].length}>${inl(mm[2])}</h${mm[1].length}>`); }
+      else if ((mm = ln.match(/^[-*] (.*)/))) { if (lista !== 'ul') { fecha(); lista = 'ul'; lista_itens = []; } lista_itens.push(`<li>${inl(mm[1])}</li>`); }
+      else if ((mm = ln.match(/^\d+\. (.*)/))) { if (lista !== 'ol') { fecha(); lista = 'ol'; lista_itens = []; } lista_itens.push(`<li>${inl(mm[1])}</li>`); }
+      else if ((mm = ln.match(/^= (.*)/))) { fecha(); out.push(`<div class="formula">${inl(mm[1])}</div>`); }
+      else if ((mm = ln.match(/^! (.*)/))) { fecha(); out.push(`<div class="pegadinha"><b>Pegadinha</b> ${inl(mm[1])}</div>`); }
+      else if ((mm = ln.match(/^> (.*)/))) { fecha(); out.push(`<div class="dica">${inl(mm[1])}</div>`); }
+      else { fecha(); out.push(`<p>${inl(ln)}</p>`); }
+    }
+    fecha();
+    const d = el('div', { class: 'md' }); d.innerHTML = out.join(''); return d;
+  }
+
+  // ---------- misturar temas ----------
+  const MIXK = 'ein-mix-v1';
+  function vMix(main) {
+    let cfg; try { cfg = JSON.parse(localStorage.getItem(MIXK)) || {}; } catch (e) { cfg = {}; }
+    const sel = new Set(cfg.sel || []); let enemOn = cfg.enem !== false, ineditas = !!cfg.ineditas;
+    const salva = () => localStorage.setItem(MIXK, JSON.stringify({ sel: [...sel], enem: enemOn, ineditas }));
+    const pool = () => {
+      let ids = [];
+      sel.forEach((k) => {
+        const [m, t] = k.split('/');
+        ids = ids.concat(questoesTopico(m, t).filter((q) => q.tipo === 'objetiva').map((q) => q.id));
+        if (enemOn) ids = ids.concat(ENEM.filter((q) => q.m === m && q.t === t).map((q) => q.id));
+      });
+      ids = [...new Set(ids)];
+      return ineditas ? ids.filter((id) => !P.r[id]) : ids;
+    };
+    const bGo = el('button', { class: 'btn primary', style: 'width:100%', onclick: () => { const ids = pool(); if (!ids.length) return toast('Escolha pelo menos um tema com questões.'); salva(); sorteia(ids, 'mix'); } });
+    const atual = () => { const n = pool().length; bGo.disabled = !n; bGo.textContent = sel.size ? `Misturar ${n} questões de ${sel.size} tema${sel.size > 1 ? 's' : ''}` : 'Escolha os temas'; salva(); };
+    const blocos = META.ordem.map((m) => {
+      const ts = META.topicos[m].filter((t) => questoesTopico(m, t.id).length || ENEM.some((q) => q.m === m && q.t === t.id));
+      const chips = ts.map((t) => {
+        const k = `${m}/${t.id}`;
+        const c = el('button', { class: 'chip', type: 'button', style: `--mc:${COR[m]}`, 'aria-pressed': String(sel.has(k)), onclick: () => { sel.has(k) ? sel.delete(k) : sel.add(k); c.setAttribute('aria-pressed', String(sel.has(k))); atual(); } }, t.nome);
+        return c;
+      });
+      const todos = el('button', { class: 'btn sm', onclick: () => { const all = ts.every((t) => sel.has(`${m}/${t.id}`)); ts.forEach((t, i) => { const k = `${m}/${t.id}`; all ? sel.delete(k) : sel.add(k); chips[i].setAttribute('aria-pressed', String(!all)); }); atual(); } }, 'Todos');
+      return el('div', { class: 'card mixm' }, el('div', { class: 'mixh' }, el('h2', {}, el('span', { class: 'dot', style: `background:${COR[m]};width:12px;height:12px;margin-right:8px` }), nomeM(m)), todos), el('div', { class: 'chips' }, chips));
+    });
+    const opc = (txt, get, set) => { const c = el('button', { class: 'chip', type: 'button', 'aria-pressed': String(get()), onclick: () => { set(!get()); c.setAttribute('aria-pressed', String(get())); atual(); } }, txt); return c; };
+    main.append(el('h1', { text: 'Misturar temas' }), el('p', { class: 'muted', style: 'margin-top:0', text: 'Escolha os temas e o app embaralha as questões só deles, sem relógio.' }),
+      el('div', { class: 'chips', style: 'margin:0 0 12px' },
+        opc('Incluir questões do ENEM', () => enemOn, (v) => { enemOn = v; }),
+        opc('Só as que eu não fiz', () => ineditas, (v) => { ineditas = v; }),
+        el('button', { class: 'btn sm', onclick: () => { sel.clear(); main.querySelectorAll('.mixm .chip').forEach((c) => c.setAttribute('aria-pressed', 'false')); atual(); } }, 'Limpar')),
+      ...blocos, el('div', { class: 'mixgo' }, bGo));
+    atual();
   }
 
   // ---------- questão ----------
