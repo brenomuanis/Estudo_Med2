@@ -948,6 +948,8 @@ body:has(#barra-q:not([hidden])) main{padding-bottom:calc(170px + env(safe-area-
     }
     if (faltam.length) { console.warn('Offline: faltam', faltam); net.textContent = `Offline incompleto (${faltam.length})`; return; }  // tenta de novo na próxima abertura
     for (const k of antigos) await caches.delete(k);
+    // cópias avulsas antigas dos dados não podem passar na frente da versão nova
+    try { const rt = await caches.open('ein-runtime'); for (const req of await rt.keys()) if (new URL(req.url).pathname.includes('/dados/')) await rt.delete(req); } catch (e) {}
     localStorage.setItem('ein-versao', lista.versao);
     net.textContent = 'Offline ✓'; net.classList.add('ok');
   }

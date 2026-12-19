@@ -12,7 +12,8 @@ self.addEventListener('fetch', (e) => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
-  const fresco = req.mode === 'navigate' || url.pathname.endsWith('/index.html') || url.pathname.endsWith('/arquivos.json');
+  // página e dados (questões, conteúdo) sempre tentam a versão nova primeiro
+  const fresco = req.mode === 'navigate' || url.pathname.endsWith('/index.html') || url.pathname.includes('/dados/');
   e.respondWith(fresco ? redePrimeiro(req) : cachePrimeiro(req));
 });
 
@@ -33,9 +34,11 @@ async function cachePrimeiro(req) {
 }
 
 async function redePrimeiro(req) {
+  // sem cópia guardada, espera a internet o tempo que precisar; com cópia, desiste rápido e usa a cópia
+  const temCopia = !!(await caches.match(req, { ignoreSearch: true }));
   try {
     const ctrl = new AbortController();
-    const t = setTimeout(() => ctrl.abort(), 4000);
+    const t = temCopia ? setTimeout(() => ctrl.abort(), new URL(req.url).pathname.includes('/dados/') ? 8000 : 4000) : null;
     // um pedido de navegação não pode ser recriado com opções: busca pela URL
     const res = await fetch(req.url, { signal: ctrl.signal, cache: 'no-store', credentials: 'same-origin' });
     clearTimeout(t);
