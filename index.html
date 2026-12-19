@@ -197,7 +197,8 @@ body:has(#barra-q:not([hidden])) main{padding-bottom:calc(170px + env(safe-area-
 .naosei{border-style:dashed}.naosei-box h2{margin-bottom:4px}
 .estudar-hero{display:flex;align-items:center;gap:14px;width:100%;text-align:left;margin:14px 0;padding:18px;border-radius:var(--r);border:0;cursor:pointer;color:#fff;background:linear-gradient(135deg,#257de0,#00b894);font:inherit}.estudar-hero .ico{display:grid;place-items:center;width:46px;height:46px;border-radius:12px;background:rgba(255,255,255,.2);flex:none}.estudar-hero b{display:block;font-size:1.3rem}.estudar-hero span{opacity:.92;font-size:.9rem}.estudar-hero>div{flex:1}.estudar-hero svg{flex:none}
 .ctx{border-bottom:2px dashed #c9ced6;margin-bottom:10px;padding-bottom:10px}.ctx img{display:block;width:100%;max-width:560px;height:auto;margin:0 auto}
-
+.mixlista{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr));gap:8px;margin-top:10px}.mixrow{display:flex;gap:6px;align-items:stretch}.mixchip{flex:1;min-width:0;display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left}.mixchip small{opacity:.7;font-size:.78em;white-space:nowrap}
+.mixrow .btn.icon{flex:none}
 </style>
 </head>
 <body>
@@ -486,14 +487,19 @@ body:has(#barra-q:not([hidden])) main{padding-bottom:calc(170px + env(safe-area-
     const bGo = el('button', { class: 'btn primary', style: 'width:100%', onclick: () => { const ids = pool(); if (!ids.length) return toast('Escolha pelo menos um tema com questões.'); salva(); sorteia(ids, 'mix'); } });
     const atual = () => { const n = pool().length; bGo.disabled = !n; bGo.textContent = sel.size ? `Estudar ${n} questões de ${sel.size} tema${sel.size > 1 ? 's' : ''}` : 'Escolha os temas'; salva(); };
     const blocos = META.ordem.map((m) => {
-      const ts = META.topicos[m].filter((t) => questoesTopico(m, t.id).length || ENEM.some((q) => q.m === m && q.t === t.id));
-      const chips = ts.map((t) => {
+      // do tópico com mais questões do Einstein para o com menos
+      const nEin = (t) => questoesTopico(m, t.id).length, nEnem = (t) => ENEM.filter((q) => q.m === m && q.t === t.id).length;
+      const ts = META.topicos[m].filter((t) => nEin(t) || nEnem(t)).sort((a, b) => nEin(b) - nEin(a) || nEnem(b) - nEnem(a));
+      const chips = [];
+      const linhas = ts.map((t) => {
         const k = `${m}/${t.id}`;
-        const c = el('button', { class: 'chip', type: 'button', style: `--mc:${COR[m]}`, 'aria-pressed': String(sel.has(k)), onclick: () => { sel.has(k) ? sel.delete(k) : sel.add(k); c.setAttribute('aria-pressed', String(sel.has(k))); atual(); } }, t.nome);
-        return c;
+        const c = el('button', { class: 'chip mixchip', type: 'button', style: `--mc:${COR[m]}`, 'aria-pressed': String(sel.has(k)), onclick: () => { sel.has(k) ? sel.delete(k) : sel.add(k); c.setAttribute('aria-pressed', String(sel.has(k))); atual(); } },
+          el('span', { text: t.nome }), el('small', { text: `${nEin(t)} questões` }));
+        chips.push(c);
+        return el('div', { class: 'mixrow' }, c, el('button', { class: 'btn icon sm', type: 'button', title: 'Ver o conteúdo', 'aria-label': 'Ver o conteúdo de ' + t.nome, onclick: () => ir(`estudo/${m}/${t.id}`) }, ic('book')));
       });
       const todos = el('button', { class: 'btn sm', onclick: () => { const all = ts.every((t) => sel.has(`${m}/${t.id}`)); ts.forEach((t, i) => { const k = `${m}/${t.id}`; all ? sel.delete(k) : sel.add(k); chips[i].setAttribute('aria-pressed', String(!all)); }); atual(); } }, 'Todos');
-      return el('div', { class: 'card mixm' }, el('div', { class: 'mixh' }, el('h2', {}, el('span', { class: 'dot', style: `background:${COR[m]};width:12px;height:12px;margin-right:8px` }), nomeM(m)), todos), el('div', { class: 'chips' }, chips));
+      return el('div', { class: 'card mixm' }, el('div', { class: 'mixh' }, el('h2', {}, el('span', { class: 'dot', style: `background:${COR[m]};width:12px;height:12px;margin-right:8px` }), nomeM(m)), todos), el('div', { class: 'mixlista' }, linhas));
     });
     const opc = (txt, get, set) => { const c = el('button', { class: 'chip', type: 'button', 'aria-pressed': String(get()), onclick: () => { set(!get()); c.setAttribute('aria-pressed', String(get())); atual(); } }, txt); return c; };
     main.append(el('h1', { text: 'Estudar' }), el('p', { class: 'muted', style: 'margin-top:0', text: 'Marque os temas que quer treinar. O app sorteia questões só deles, misturadas e sem relógio.' }),
