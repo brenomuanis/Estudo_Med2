@@ -196,6 +196,7 @@ body:has(#barra-q:not([hidden])) main{padding-bottom:calc(170px + env(safe-area-
 .md .dica{background:var(--okbg);border-radius:10px;padding:10px 14px;margin:10px 0}
 .naosei{border-style:dashed}.naosei-box h2{margin-bottom:4px}
 .estudar-hero{display:flex;align-items:center;gap:14px;width:100%;text-align:left;margin:14px 0;padding:18px;border-radius:var(--r);border:0;cursor:pointer;color:#fff;background:linear-gradient(135deg,#257de0,#00b894);font:inherit}.estudar-hero .ico{display:grid;place-items:center;width:46px;height:46px;border-radius:12px;background:rgba(255,255,255,.2);flex:none}.estudar-hero b{display:block;font-size:1.3rem}.estudar-hero span{opacity:.92;font-size:.9rem}.estudar-hero>div{flex:1}.estudar-hero svg{flex:none}
+.ctx{border-bottom:2px dashed #c9ced6;margin-bottom:10px;padding-bottom:10px}.ctx img{display:block;width:100%;max-width:560px;height:auto;margin:0 auto}
 
 </style>
 </head>
@@ -566,6 +567,7 @@ body:has(#barra-q:not([hidden])) main{padding-bottom:calc(170px + env(safe-area-
     else {
       recorte = el('div', { class: 'recorte' }, el('img', { src: q.img, alt: `Questão ${q.n} da prova ${rotEd(q.ed)}`, width: q.w, height: q.h }));
       paper = el('div', { class: 'paper' }, recorte);
+      if (q.ctx) paper.prepend(el('div', { class: 'ctx' }, el('img', { src: q.ctx[0], alt: 'Texto de apoio da questão', width: q.ctx[1], height: q.ctx[2] })));
     }
     const mostraEnunciado = () => { if (recorte && q.cy) { recorte.style.aspectRatio = `${q.w} / ${q.cy}`; } };
     const mostraTudo = () => { if (recorte) recorte.style.aspectRatio = ''; };

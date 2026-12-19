@@ -1,6 +1,6 @@
 {
-"versao": "8a43aeaa9b56",
-"bytes": 45137372,
+"versao": "db8806c7f4ef",
+"bytes": 45457461,
 "arquivos": [
 "dados/analise.json",
 "dados/conteudo.json",
@@ -10,6 +10,10 @@
 "icons/icon-180.png",
 "icons/icon-192.png",
 "icons/icon-512.png",
+"img/ctx/2019_45.png",
+"img/ctx/2020_36.png",
+"img/ctx/2020_43.png",
+"img/ctx/2027_26.png",
 "img/e/2016/01c.gif",
 "img/e/2016/02b.gif",
 "img/e/2016/03d.gif",
