@@ -198,7 +198,29 @@ body:has(#barra-q:not([hidden])) main{padding-bottom:calc(170px + env(safe-area-
 .estudar-hero{display:flex;align-items:center;gap:14px;width:100%;text-align:left;margin:14px 0;padding:18px;border-radius:var(--r);border:0;cursor:pointer;color:#fff;background:linear-gradient(135deg,#257de0,#00b894);font:inherit}.estudar-hero .ico{display:grid;place-items:center;width:46px;height:46px;border-radius:12px;background:rgba(255,255,255,.2);flex:none}.estudar-hero b{display:block;font-size:1.3rem}.estudar-hero span{opacity:.92;font-size:.9rem}.estudar-hero>div{flex:1}.estudar-hero svg{flex:none}
 .ctx{border-bottom:2px dashed #c9ced6;margin-bottom:10px;padding-bottom:10px}.ctx img{display:block;width:100%;max-width:560px;height:auto;margin:0 auto}
 .mixlista{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(250px,100%),1fr));gap:8px;margin-top:10px}.mixrow{display:flex;gap:6px;align-items:stretch}.mixchip{flex:1;min-width:0;display:flex;justify-content:space-between;align-items:center;gap:8px;text-align:left}.mixchip small{opacity:.7;font-size:.78em;white-space:nowrap}
-.mixrow .btn.icon{flex:none}
+.mixrow .btn.icon{flex:none}/* matéria nova */
+.novo-hero{display:flex;align-items:center;gap:14px;width:100%;margin:4px 0 16px;padding:20px 18px;border:0;border-radius:18px;background:linear-gradient(135deg,#00b894,#00a37f);color:#fff;text-align:left;cursor:pointer;font:inherit;box-shadow:0 6px 18px rgba(0,184,148,.35)}
+.novo-hero .ico{font-size:30px;line-height:1}
+.novo-hero div{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.novo-hero b{font-size:1.3rem}
+.novo-hero span{opacity:.95;font-size:.92rem}
+.novo-hero svg{stroke:#fff}
+.novo-grade{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr))}
+.novo-card{background:var(--surface);border:1px solid var(--line);border-top:5px solid var(--c);border-radius:16px;padding:14px 16px;min-width:0}
+.novo-card h2{margin:4px 0 10px}
+.novo-card.fechado{opacity:.85}
+.novo-barra{height:10px;border-radius:6px;background:var(--soft);overflow:hidden}
+.novo-barra span{display:block;height:100%;background:var(--c);border-radius:6px}
+.novo-bts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.novo-aulas{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.novo-aulas a{font-size:.9rem}
+.cola{max-width:760px;margin:12px auto 0;padding:10px 14px;border:2px dashed #00b894;border-radius:14px;background:rgba(0,184,148,.06)}
+.cola-tit{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.cola-corpo .formula{margin:6px 0}
+.nvmsg{display:flex;flex-direction:column;gap:3px;max-width:640px;margin:12px auto 0;padding:12px 14px;border-radius:14px;background:rgba(37,125,224,.1);border:1px solid rgba(37,125,224,.35)}
+.nvmsg.calmo{background:rgba(242,166,0,.1);border-color:rgba(242,166,0,.4)}
+.nvmsg.fechou{background:rgba(0,184,148,.14);border-color:#00b894;font-size:1.05rem}
+
 </style>
 </head>
 <body>
@@ -253,7 +275,7 @@ body:has(#barra-q:not([hidden])) main{padding-bottom:calc(170px + env(safe-area-
   let META = null, QS = [], BY = new Map(), ENEM = [], ANALISE = null;
   const CHAVE = 'ein-progresso-v1';
   let P = { r: {}, srs: {}, sims: [] };
-  const S = { fila: [], pos: 0, modo: 'livre', origem: null, timer: null, t0: 0, sim: null, filtroMat: null };
+  const S = { fila: [], pos: 0, modo: 'livre', origem: null, timer: null, t0: 0, sim: null, filtroMat: null, novo: null };
 
   const nomeM = (m) => META.materias[m];
   const topo = (m, t) => (META.topicos[m] || []).find((x) => x.id === t) || { nome: t, desc: '' };
@@ -294,7 +316,7 @@ body:has(#barra-q:not([hidden])) main{padding-bottom:calc(170px + env(safe-area-
     const [v, a, b] = h.split('/');
     clearInterval(S.timer);
     if (v !== 'q') { Rascunho.solta(); $('#barra-q').hidden = true; }
-    const aba = { inicio: 'inicio', materias: 'materias', mat: 'materias', top: 'materias', estudo: 'materias', mix: 'materias', q: S.modo === 'sim' ? 'simulado' : S.modo === 'rev' ? 'revisar' : 'materias', revisar: 'revisar', simulado: 'simulado', sim: 'simulado', dist: 'dist', mais: 'inicio' }[v] || 'inicio';
+    const aba = { inicio: 'inicio', materias: 'materias', mat: 'materias', top: 'materias', estudo: 'materias', mix: 'materias', novo: 'inicio', q: S.modo === 'sim' ? 'simulado' : S.modo === 'rev' ? 'revisar' : 'materias', revisar: 'revisar', simulado: 'simulado', sim: 'simulado', dist: 'dist', mais: 'inicio' }[v] || 'inicio';
     document.querySelectorAll('.abas button').forEach((x) => x.setAttribute('aria-current', String(x.dataset.go === aba)));
     const main = $('#main');
     main.replaceChildren();
@@ -311,11 +333,12 @@ body:has(#barra-q:not([hidden])) main{padding-bottom:calc(170px + env(safe-area-
       else if (v === 'sim') vSimRes(main);
       else if (v === 'dist') vDist(main);
       else if (v === 'mix') vMix(main);
+      else if (v === 'novo') vNovo(main);
       else if (v === 'mais') vMais(main);
       else vInicio(main);
     } catch (e) { console.error(e); main.append(el('div', { class: 'card' }, el('h2', { text: 'Algo deu errado nesta tela' }), el('p', { class: 'muted', text: String(e.message || e) }))); }
   }
-  function abreFila(ids, modo, origem, pos) { if (modo !== 'fx') S.pilha = null; S.fila = ids; S.pos = pos || 0; S.modo = modo; S.origem = origem || null; if (ids.length) ir('q/' + ids[S.pos]); else toast('Nenhuma questão aqui.'); }
+  function abreFila(ids, modo, origem, pos) { if (modo !== 'fx') S.pilha = null; if (modo !== 'fx') S.novo = null; S.fila = ids; S.pos = pos || 0; S.modo = modo; S.origem = origem || null; if (ids.length) ir('q/' + ids[S.pos]); else toast('Nenhuma questão aqui.'); }
   function sorteia(ids, origem) { const f = emb(ids.filter((id) => !P.r[id])); const resto = emb(ids.filter((id) => P.r[id])); abreFila(f.concat(resto), 'livre', origem); }
 
   // ---------- telas ----------
@@ -339,6 +362,7 @@ body:has(#barra-q:not([hidden])) main{padding-bottom:calc(170px + env(safe-area-
     main.append(
       el('h1', { text: 'Einstein · Medicina' }),
       el('p', { class: 'muted', style: 'margin-top:0', text: 'Natureza e Matemática, 2016 a 2027' }),
+      botaoNovo(),
       el('div', { class: 'card hero' }, anel(pct(feitas.length, todas.length)),
         el('div', { class: 'grid g4' },
           el('div', { class: 'stat' }, el('b', { text: feitas.length + '/' + todas.length }), el('span', { text: 'questões feitas' })),
@@ -362,6 +386,147 @@ body:has(#barra-q:not([hidden])) main{padding-bottom:calc(170px + env(safe-area-
     return el('button', { class: 'estudar-hero', type: 'button', onclick: () => ir('mix') }, el('span', { class: 'ico' }, ic('shuffle')), el('div', {}, el('b', { text: 'Estudar' }), el('span', { text: sub })), ic('right'));
   }
   function acao(icone, cor, t, s, fn) { return el('button', { class: 'acao', type: 'button', onclick: fn }, el('span', { class: 'ico', style: `background:${cor}` }, ic(icone)), el('div', {}, el('b', { text: t }), el('span', { text: s }))); }
+
+  // ---------- matéria nova: um tema por matéria, cola por níveis ----------
+  const NOVOK = 'ein-novo-v1';
+  const ORDEM_NOVO = ['fisica', 'quimica', 'matematica'];
+  let NV = {}; try { NV = JSON.parse(localStorage.getItem(NOVOK)) || {}; } catch (e) {}
+  const salvaNV = () => { try { localStorage.setItem(NOVOK, JSON.stringify(NV)); } catch (e) {} };
+  const plano = () => META.plano || { atuais: {}, novos: {}, aulas: {} };
+  const ehNovo = (m, t) => ((plano().novos || {})[m] || []).includes(t);
+  const estNV = (k) => NV[k] || (NV[k] = { nivel: 1, sa: 0, se: 0, j3: [], p3: 0, usados: [], erradas: [] });
+  // tema "novo" a que a questão pertence (para a cola); null = tema que você já sabe
+  function temaCola(q) {
+    if (S.modo === 'novo' && S.novo) { const [m, t] = S.novo.split('/'); if ((q.m === m && q.t === t) || (q.sm === m && q.st === t)) return S.novo; }
+    if (ehNovo(q.m, q.t)) return `${q.m}/${q.t}`;
+    if (q.sm && ehNovo(q.sm, q.st)) return `${q.sm}/${q.st}`;
+    return null;
+  }
+  const difDe = (q) => q.dif || (q.nivel ? (q.nivel < 606 ? 1 : q.nivel < 671 ? 2 : 3) : 2);
+  const NOMES_NIVEL = { 1: '🟢 Cola aberta', 2: '🟡 Cola escondida', 3: '🔴 Sem cola' };
+  function acertos3(s) { const u = s.j3.slice(-10); return { feitas: u.length, certas: u.filter(Boolean).length }; }
+  function progressoNV(s) {
+    if (s.fechado) return 100;
+    if (s.nivel < 3) return Math.round(((s.nivel - 1) * 3 + s.sa) / 6 * 60);
+    return 60 + Math.round(Math.min(acertos3(s).certas, 8) / 8 * 40);
+  }
+  // registra a resposta e mexe no nível; devolve o que aconteceu
+  function atualizaNivel(k, ok, usouCola) {
+    const s = estNV(k), ev = {};
+    if (s.fechado) return ev;
+    if (s.nivel === 3 && ok !== null) { s.j3.push(!!ok); s.p3++; }
+    if (ok === null) { s.sa = 0; s.se = 0; }
+    else if (ok) {
+      s.se = 0;
+      if (!(s.nivel === 2 && usouCola)) {
+        s.sa++;
+        if (s.sa >= 3 && s.nivel < 3) { s.nivel++; s.sa = 0; ev.subiu = s.nivel; if (s.nivel === 3) s.p3 = 0; }
+      }
+    } else {
+      s.sa = 0; s.se++;
+      if (s.se >= 2 && s.nivel > 1) { s.nivel--; s.se = 0; ev.desceu = s.nivel; }
+    }
+    const a = acertos3(s);
+    if (s.nivel === 3 && a.feitas >= 10 && a.certas >= 8) { s.fechado = true; s.fechadoEm = Date.now(); ev.fechou = true; }
+    salvaNV();
+    return ev;
+  }
+  function avisoNivel(ev) {
+    if (ev.fechou) { setTimeout(confete, 100); return el('div', { class: 'nvmsg fechou' }, el('b', { text: '🏆 TEMA FECHADO!' }), el('span', { text: '8 de 10 sem cola. Aluno lazy não chega aqui. Agora peça ao Claude o próximo tema!' })); }
+    if (ev.subiu === 2) return el('div', { class: 'nvmsg' }, el('b', { text: '🟡 Subiu de nível: cola escondida' }), el('span', { text: 'Agora tenta lembrar antes. A cola só aparece depois de 20 segundos.' }));
+    if (ev.subiu === 3) return el('div', { class: 'nvmsg' }, el('b', { text: '🔴 Subiu de nível: sem cola!' }), el('span', { text: 'Modo Einstein ligado. Acerte 8 das próximas 10 para fechar o tema.' }));
+    if (ev.desceu) return el('div', { class: 'nvmsg calmo' }, el('b', { text: '🚲 Rodinha de volta, sem drama' }), el('span', { text: ev.desceu === 1 ? 'A cola voltou a ficar aberta por umas questões.' : 'A cola voltou (escondida). Respira e segue.' }));
+    return null;
+  }
+  function textoCola(C, k) {
+    if (C['cola:' + k]) return C['cola:' + k];
+    const md = C[k] || '';
+    return md.split('\n').filter((l) => l.startsWith('= ')).join('\n');
+  }
+  // painel da cola dentro da questão
+  function painelCola(k, colaSt) {
+    const s = estNV(k);
+    if (s.nivel >= 3 || s.fechado) return null;
+    const corpo = el('div', { class: 'cola-corpo' });
+    const caixa = el('div', { class: 'cola' }, el('div', { class: 'cola-tit' }, el('b', { text: '📄 Cola' }), el('span', { class: 'small muted', text: s.nivel === 1 ? 'Use à vontade: é hora de entender.' : '' })), corpo);
+    const enche = () => pegaConteudo().then((C) => { const md = textoCola(C, k); corpo.replaceChildren(md ? mdHtml(md) : el('p', { class: 'small muted', text: 'Sem cola para este tema ainda.' })); }).catch(() => corpo.replaceChildren(el('p', { class: 'small muted', text: 'Não consegui abrir a cola agora.' })));
+    if (s.nivel === 1) { colaSt.usou = true; enche(); return caixa; }
+    // nível 2: só depois de 20 s tentando lembrar
+    let falta = 20;
+    const msg = el('p', { class: 'small', text: '' });
+    const tick = () => { msg.textContent = `🧠 Tenta lembrar a fórmula… a cola libera em ${falta} s`; };
+    tick();
+    corpo.append(msg);
+    const iv = setInterval(() => {
+      if (!caixa.isConnected && falta < 20) { clearInterval(iv); return; }
+      falta--; if (falta > 0) return tick();
+      clearInterval(iv);
+      msg.replaceWith(el('button', { class: 'btn sm', type: 'button', onclick: (e) => { colaSt.usou = true; e.currentTarget.remove(); enche(); } }, '📄 Ver cola'));
+    }, 1000);
+    return caixa;
+  }
+  // escolhe a próxima questão do tema, pela dificuldade (escondida) que combina com o nível
+  function proximaNovo(k) {
+    const [m, t] = k.split('/'), s = estNV(k);
+    const ein = QS.filter((q) => q.tipo === 'objetiva' && ((q.m === m && q.t === t) || (q.sm === m && q.st === t)));
+    const en = ENEM.filter((q) => q.m === m && q.t === t);
+    let pool = ein.concat(en).filter((q) => !s.usados.includes(q.id));
+    if (!pool.length) { // acabou: volta primeiro nas que errou, depois no resto (as 5 últimas ficam de fora)
+      const rec = s.usados.slice(-5);
+      s.usados = s.usados.filter((id) => rec.includes(id));
+      pool = ein.concat(en).filter((q) => !rec.includes(q.id));
+    }
+    const alvo = s.nivel === 1 ? 1.4 : s.nivel === 2 ? 2 : (s.p3 < 2 ? 1.4 : 2.8);
+    const nota = (q) => Math.abs(difDe(q) - alvo) + (isEnem(q.id) ? 0.7 : 0) + (s.erradas.includes(q.id) ? -0.4 : 0) + (P.r[q.id] ? 0.3 : 0) + Math.random() * 0.5;
+    pool.sort((a, b) => nota(a) - nota(b));
+    return pool[0] ? pool[0].id : null;
+  }
+  function abreNovo(k) {
+    if (estNV(k).fechado) return toast('Esse tema já foi fechado. Peça o próximo ao Claude!');
+    const id = proximaNovo(k);
+    if (!id) return toast('Nenhuma questão para esse tema ainda.');
+    S.pilha = null; S.novo = k; S.fila = [id]; S.pos = 0; S.modo = 'novo'; S.origem = 'novo';
+    estNV(k).usados.push(id); salvaNV();
+    ir('q/' + id);
+  }
+  function seguenteNovo() {
+    const k = S.novo;
+    if (!k || estNV(k).fechado) { S.modo = 'livre'; ir('novo'); return; }
+    const id = proximaNovo(k);
+    if (!id) { S.modo = 'livre'; ir('novo'); return; }
+    estNV(k).usados.push(id); salvaNV();
+    S.fila = S.fila.filter((x) => x !== id); S.fila.push(id); S.pos = S.fila.length - 1; ir('q/' + id);
+  }
+  function botaoNovo() {
+    const at = plano().atuais || {};
+    const nomes = ORDEM_NOVO.filter((m) => at[m]).map((m) => topo(m, at[m]).nome);
+    return el('button', { class: 'novo-hero', type: 'button', onclick: () => ir('novo') }, el('span', { class: 'ico', text: '🚀' }), el('div', {}, el('b', { text: 'Estudar matéria nova' }), el('span', { text: nomes.join(' · ') || 'Peça ao Claude os temas da vez' })), ic('right'));
+  }
+  function vNovo(main) {
+    const at = plano().atuais || {}, aulas = plano().aulas || {};
+    main.append(el('div', { class: 'qhead' }, el('button', { class: 'btn sm', onclick: () => ir('inicio') }, ic('left'), 'Início')),
+      el('h1', { text: 'Estudar matéria nova' }),
+      el('p', { class: 'muted', style: 'margin-top:0', text: 'Um tema por matéria, até fechar. Travou? Nada de trocar de tema: é aí que se aprende. 💪' }));
+    const grade = el('div', { class: 'novo-grade' });
+    ORDEM_NOVO.forEach((m) => {
+      const t = at[m]; if (!t) return;
+      const k = `${m}/${t}`, s = estNV(k), tp = topo(m, t), p = progressoNV(s), a = acertos3(s);
+      const lista = (aulas[k] || []);
+      const aulasBox = el('div', { class: 'novo-aulas', hidden: true }, lista.map(([nome, url]) => el('a', { href: url, target: '_blank', rel: 'noopener' }, '▶ ' + nome)));
+      const det = s.fechado ? '✅ Fechado! Peça o próximo ao Claude.' : s.nivel < 3 ? `${NOMES_NIVEL[s.nivel]} · ${s.sa} de 3 acertos seguidos para subir` : `${NOMES_NIVEL[3]} · ${a.certas} acertos nas últimas ${a.feitas} (precisa de 8 em 10)`;
+      grade.append(el('div', { class: 'novo-card' + (s.fechado ? ' fechado' : ''), style: `--c:${COR[m]}` },
+        el('div', { class: 'small', style: 'font-weight:700;color:var(--c)', text: nomeM(m) }),
+        el('h2', { text: tp.nome }),
+        el('div', { class: 'novo-barra' }, el('span', { style: `width:${p}%` })),
+        el('p', { class: 'small muted', text: det }),
+        el('div', { class: 'novo-bts' },
+          lista.length ? el('button', { class: 'btn sm', type: 'button', onclick: () => { aulasBox.hidden = !aulasBox.hidden; } }, '🎥 Aula') : null,
+          el('button', { class: 'btn sm', type: 'button', onclick: () => ir(`estudo/${m}/${t}`) }, '📖 Conteúdo'),
+          s.fechado ? null : el('button', { class: 'btn primary sm', type: 'button', onclick: () => abreNovo(k) }, '✏️ Questões')),
+        aulasBox));
+    });
+    main.append(grade, el('p', { class: 'small muted', style: 'margin-top:16px', text: 'Como funciona: começa com a cola aberta. 3 acertos seguidos → a cola fica escondida (libera depois de 20 s). Mais 3 → sem cola. 2 erros seguidos → a rodinha volta. Fecha o tema quem acerta 8 de 10 sem cola.' }));
+  }
   function cartoesMaterias() {
     return el('div', { class: 'mats' }, META.ordem.map((m) => {
       const r = resumoM(m);
@@ -521,8 +686,8 @@ body:has(#barra-q:not([hidden])) main{padding-bottom:calc(170px + env(safe-area-
     return c.slice(0, 3);
   }
   function cabecalho(q) {
-    const pos = S.fila.length > 1 ? `${S.pos + 1} de ${S.fila.length}` : '';
-    const modo = { fx: 'Fixação', rev: 'Revisão', sim: 'Simulado' }[S.modo];
+    const pos = S.modo === 'novo' ? `questão ${S.pos + 1}` : S.fila.length > 1 ? `${S.pos + 1} de ${S.fila.length}` : '';
+    const modo = { fx: 'Fixação', rev: 'Revisão', sim: 'Simulado', novo: 'Matéria nova' }[S.modo];
     return el('div', { class: 'qhead' },
       el('button', { class: 'btn sm', onclick: () => voltar() }, ic('left'), 'Sair'),
       modo ? el('span', { class: 'pill', style: 'background:var(--focus);color:#fff', text: modo }) : null,
@@ -534,10 +699,11 @@ body:has(#barra-q:not([hidden])) main{padding-bottom:calc(170px + env(safe-area-
   function voltar() {
     if (S.modo === 'sim') { if (!confirm('Sair do simulado? O tempo continua contando e você pode voltar pela aba Simulado.')) return; ir('simulado'); return; }
     if (S.modo === 'fx' && S.pilha) return retoma();
-    const o = S.origem || 'inicio'; S.modo = 'livre'; ir(o);
+    const o = S.origem || 'inicio'; S.modo = 'livre'; S.novo = null; ir(o);
   }
   function retoma() { const p = S.pilha; S.pilha = null; Object.assign(S, p); ir('q/' + S.fila[S.pos]); }
   function proxima() {
+    if (S.modo === 'novo') return seguenteNovo();
     if (S.pos < S.fila.length - 1) { S.pos++; ir('q/' + S.fila[S.pos]); return; }
     const o = S.origem || 'inicio', m = S.modo; S.modo = 'livre';
     if (m === 'fx') { toast('Fixação concluída!'); if (S.pilha) return retoma(); ir(o); return; }
@@ -579,6 +745,8 @@ body:has(#barra-q:not([hidden])) main{padding-bottom:calc(170px + env(safe-area-
     const mostraTudo = () => { if (recorte) recorte.style.aspectRatio = ''; };
     mostraEnunciado();
     main.append(paper);
+    const colaK = sim ? null : temaCola(q), colaSt = { usou: false };
+    if (colaK) { const pc = painelCola(colaK, colaSt); if (pc) main.append(pc); }
 
     const zona = el('div');
     const folha = el('div', { class: 'folha' }, el('span', { class: 'rot', text: 'Rascunho' }));
@@ -597,12 +765,12 @@ body:has(#barra-q:not([hidden])) main{padding-bottom:calc(170px + env(safe-area-
 
     const barra = $('#barra-q');
     const bPrev = el('button', { class: 'btn icon', title: 'Anterior', 'aria-label': 'Anterior', disabled: S.pos === 0, onclick: () => { S.pos--; ir('q/' + S.fila[S.pos]); } }, ic('left'));
-    const bNext = el('button', { class: 'btn icon', title: 'Próxima', 'aria-label': 'Próxima', disabled: S.pos >= S.fila.length - 1 && S.modo !== 'fx', onclick: proxima }, ic('right'));
+    const bNext = el('button', { class: 'btn icon', title: 'Próxima', 'aria-label': 'Próxima', disabled: S.pos >= S.fila.length - 1 && S.modo !== 'fx' && S.modo !== 'novo', onclick: proxima }, ic('right'));
     const bOk = el('button', { class: 'btn primary', style: 'flex:1', disabled: true });
     barra.querySelector('.in').replaceChildren(...[bPrev, Rascunho.botaoLapis(), sim ? tempoEl : null, el('span', { class: 'grow' }), bOk, bNext].filter(Boolean));
     barra.hidden = false;
 
-    if (q.tipo === 'discursiva') return discursiva(q, zona, bOk, mostraTudo, r);
+    if (q.tipo === 'discursiva') return discursiva(q, zona, bOk, mostraTudo, r, colaK, colaSt);
 
     // alternativas
     const letras = enem ? q.alts.map((a) => a.l) : 'ABCDE'.slice(0, q.nalt).split('');
@@ -650,15 +818,16 @@ body:has(#barra-q:not([hidden])) main{padding-bottom:calc(170px + env(safe-area-
         el('div', {}, el('b', { text: ok ? 'Acertou!' : `Errou. A resposta é ${q.gab}.` }),
           el('div', { class: 'small', text: enem ? (q.nivel ? `Nível TRI ${q.nivel}` : '') : 'A resolução comentada apareceu no fim da imagem da questão.' }))));
       if (ok && novo) zona.append(festa(q));
+      if (novo && colaK) { const s = estNV(colaK); if (!ok && !s.erradas.includes(id)) s.erradas.push(id); if (ok) s.erradas = s.erradas.filter((x) => x !== id); const av = avisoNivel(atualizaNivel(colaK, ok, colaSt.usou)); if (av) zona.append(av); }
       if (!ok && S.modo !== 'fx') zona.append(blocoErrei(q));
       else if (!ok && S.modo === 'fx') zona.append(el('p', { class: 'small muted', style: 'text-align:center', text: 'Esta também volta na revisão.' }));
-      bOk.textContent = S.pos < S.fila.length - 1 || S.modo === 'fx' ? 'Próxima' : 'Concluir'; bOk.disabled = false;
+      bOk.textContent = S.pos < S.fila.length - 1 || S.modo === 'fx' || (S.modo === 'novo' && !(S.novo && estNV(S.novo).fechado)) ? 'Próxima' : 'Concluir'; bOk.disabled = false;
       if (!enem) setTimeout(() => recorte.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
     }
     if (r && r.a && S.modo === 'livre') { st.sel = r.a; corrige(r.a, false); zona.prepend(el('p', { class: 'small muted', style: 'text-align:center', text: 'Você já respondeu esta questão.' }), el('div', { style: 'text-align:center' }, el('button', { class: 'btn sm', onclick: () => { delete P.r[id]; salvaP(); rota(); } }, 'Refazer'))); }
   }
 
-  function discursiva(q, zona, bOk, mostraTudo, r) {
+  function discursiva(q, zona, bOk, mostraTudo, r, colaK, colaSt) {
     bOk.textContent = 'Ver resolução'; bOk.disabled = false;
     const avaliacao = el('div', { hidden: true, class: 'card', style: 'max-width:640px;margin:14px auto 0' },
       el('h3', { text: 'Como foi sua resposta?' }), el('p', { class: 'small muted', text: 'Compare com a resolução e seja honesto: é para o app saber o que revisar.' }),
@@ -673,6 +842,7 @@ body:has(#barra-q:not([hidden])) main{padding-bottom:calc(170px + env(safe-area-
       zona.querySelectorAll('.errei,.festa').forEach((x) => x.remove());
       if (k !== 'ok') zona.append(blocoErrei(q));
       else if (novo) zona.append(festa(q));
+      if (novo && colaK && !avaliado.feito) { avaliado.feito = true; const av = avisoNivel(atualizaNivel(colaK, k === 'ok' ? true : k === 'err' ? false : null, colaSt.usou)); if (av) zona.append(av); }
     }
     let novo = false;
     avaliacao.querySelectorAll('.chip').forEach((c) => c.addEventListener('click', () => { novo = true; }, true));
