@@ -506,7 +506,7 @@ body:has(#barra-q:not([hidden])) main{padding-bottom:calc(170px + env(safe-area-
   // ---------- aula guiada: um pedaço da matéria, as questões dele, o próximo pedaço ----------
   function partesAula(md) {
     const blocos = md.split(/\n(?=## )/);
-    if (blocos.length > 1 && !blocos[0].startsWith('## ')) blocos[1] = blocos.shift() + '\n\n' + blocos[0];
+    if (blocos.length > 1 && !blocos[0].startsWith('## ')) { const intro = blocos.shift(); blocos[0] = intro + '\n\n' + blocos[0]; }
     return blocos.map((b) => {
       const ids = [];
       const txt = b.split('\n').filter((l) => { const m = l.match(/^\?\? (.*)/); if (m) { m[1].split(/[,\s]+/).filter(Boolean).forEach((x) => ids.push(x)); return false; } return true; }).join('\n');
