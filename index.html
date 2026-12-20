@@ -220,6 +220,11 @@ body:has(#barra-q:not([hidden])) main{padding-bottom:calc(170px + env(safe-area-
 .nvmsg{display:flex;flex-direction:column;gap:3px;max-width:640px;margin:12px auto 0;padding:12px 14px;border-radius:14px;background:rgba(37,125,224,.1);border:1px solid rgba(37,125,224,.35)}
 .nvmsg.calmo{background:rgba(242,166,0,.1);border-color:rgba(242,166,0,.4)}
 .nvmsg.fechou{background:rgba(0,184,148,.14);border-color:#00b894;font-size:1.05rem}
+.aula-topo{display:flex;flex-direction:column;gap:6px;margin:6px 0 14px}
+.aula-pe{display:flex;flex-direction:column;gap:14px;margin:18px 0 30px}
+.aula-pratica{padding:14px 16px;border-radius:14px;border:2px solid var(--focus);display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.aula-pratica p{margin:0}
+.aula-nav{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
 
 </style>
 </head>
@@ -316,7 +321,7 @@ body:has(#barra-q:not([hidden])) main{padding-bottom:calc(170px + env(safe-area-
     const [v, a, b] = h.split('/');
     clearInterval(S.timer);
     if (v !== 'q') { Rascunho.solta(); $('#barra-q').hidden = true; }
-    const aba = { inicio: 'inicio', materias: 'materias', mat: 'materias', top: 'materias', estudo: 'materias', mix: 'materias', novo: 'inicio', q: S.modo === 'sim' ? 'simulado' : S.modo === 'rev' ? 'revisar' : 'materias', revisar: 'revisar', simulado: 'simulado', sim: 'simulado', dist: 'dist', mais: 'inicio' }[v] || 'inicio';
+    const aba = { inicio: 'inicio', materias: 'materias', mat: 'materias', top: 'materias', estudo: 'materias', mix: 'materias', novo: 'inicio', aula: 'inicio', q: S.modo === 'sim' ? 'simulado' : S.modo === 'rev' ? 'revisar' : 'materias', revisar: 'revisar', simulado: 'simulado', sim: 'simulado', dist: 'dist', mais: 'inicio' }[v] || 'inicio';
     document.querySelectorAll('.abas button').forEach((x) => x.setAttribute('aria-current', String(x.dataset.go === aba)));
     const main = $('#main');
     main.replaceChildren();
@@ -334,6 +339,7 @@ body:has(#barra-q:not([hidden])) main{padding-bottom:calc(170px + env(safe-area-
       else if (v === 'dist') vDist(main);
       else if (v === 'mix') vMix(main);
       else if (v === 'novo') vNovo(main);
+      else if (v === 'aula') vAula(main, a, b, h.split('/')[3]);
       else if (v === 'mais') vMais(main);
       else vInicio(main);
     } catch (e) { console.error(e); main.append(el('div', { class: 'card' }, el('h2', { text: 'Algo deu errado nesta tela' }), el('p', { class: 'muted', text: String(e.message || e) }))); }
@@ -497,6 +503,52 @@ body:has(#barra-q:not([hidden])) main{padding-bottom:calc(170px + env(safe-area-
     estNV(k).usados.push(id); salvaNV();
     S.fila = S.fila.filter((x) => x !== id); S.fila.push(id); S.pos = S.fila.length - 1; ir('q/' + id);
   }
+  // ---------- aula guiada: um pedaço da matéria, as questões dele, o próximo pedaço ----------
+  function partesAula(md) {
+    const blocos = md.split(/\n(?=## )/);
+    if (blocos.length > 1 && !blocos[0].startsWith('## ')) blocos[1] = blocos.shift() + '\n\n' + blocos[0];
+    return blocos.map((b) => {
+      const ids = [];
+      const txt = b.split('\n').filter((l) => { const m = l.match(/^\?\? (.*)/); if (m) { m[1].split(/[,\s]+/).filter(Boolean).forEach((x) => ids.push(x)); return false; } return true; }).join('\n');
+      return { md: txt, ids: ids.filter((id) => BY.has(id)) };
+    });
+  }
+  function abreAula(m, t) { const s = estNV(`${m}/${t}`); ir(`aula/${m}/${t}/${s.aula || 0}`); }
+  function vAula(main, m, t, i) {
+    i = Math.max(0, parseInt(i, 10) || 0);
+    const k = `${m}/${t}`, tp = topo(m, t);
+    const corpo = el('div', { class: 'conteudo' }, el('p', { class: 'muted', text: 'Carregando a aula…' }));
+    const topo2 = el('div', { class: 'aula-topo' });
+    const pe = el('div', { class: 'aula-pe' });
+    main.append(el('div', { class: 'estudo' },
+      el('div', { class: 'qhead' }, el('button', { class: 'btn sm', onclick: () => ir('novo') }, ic('left'), 'Sair'), el('span', { class: 'pill', style: 'background:var(--focus);color:#fff', text: 'Aula guiada' }), el('span', { class: 'pill' }, el('span', { class: 'dot', style: `background:${COR[m]}` }), tp.nome)),
+      topo2, corpo, pe));
+    pegaConteudo().then((C) => {
+      const md = C && C[k];
+      if (!md) { corpo.replaceChildren(el('div', { class: 'aviso', text: 'A aula deste tema ainda não foi escrita.' })); return; }
+      const ps = partesAula(md);
+      if (i >= ps.length) i = ps.length - 1;
+      const s = estNV(k); if ((s.aula || 0) < i || s.aula == null) { s.aula = i; salvaNV(); }
+      topo2.replaceChildren(el('div', { class: 'small muted', text: `Parte ${i + 1} de ${ps.length}` }), el('div', { class: 'novo-barra', style: `--c:${COR[m]}` }, el('span', { style: `width:${Math.round(((i + 1) / ps.length) * 100)}%` })));
+      const p = ps[i];
+      corpo.replaceChildren(mdHtml(p.md));
+      const ultima = i === ps.length - 1;
+      const prox = () => {
+        if (ultima) { s.aula = 0; s.aulaFim = true; salvaNV(); toast('Aula concluída! Agora é com as questões. 💪'); ir('novo'); }
+        else { s.aula = i + 1; salvaNV(); ir(`aula/${m}/${t}/${i + 1}`); }
+      };
+      const feitas = p.ids.filter((id) => P.r[id]).length;
+      pe.replaceChildren(
+        p.ids.length ? el('div', { class: 'aula-pratica' },
+          el('b', { text: `✏️ Agora pratique esta parte (${p.ids.length} ${p.ids.length > 1 ? 'questões' : 'questão'})` }),
+          el('p', { class: 'small muted', text: 'Use a cola à vontade. Travou? Volte e releia só este pedaço.' }),
+          el('button', { class: 'btn primary', type: 'button', onclick: () => { S.aulaVolta = `aula/${m}/${t}/${i}`; abreFila(p.ids.slice(), 'aula', ultima ? 'novo' : `aula/${m}/${t}/${i + 1}`); if (!ultima) s.aula = i + 1; else { s.aula = 0; s.aulaFim = true; } salvaNV(); } }, feitas === p.ids.length ? 'Refazer as questões' : 'Praticar')) : null,
+        el('div', { class: 'aula-nav' },
+          i > 0 ? el('button', { class: 'btn', type: 'button', onclick: () => ir(`aula/${m}/${t}/${i - 1}`) }, ic('left'), 'Parte anterior') : el('span'),
+          el('button', { class: 'btn' + (p.ids.length ? '' : ' primary'), type: 'button', onclick: prox }, ultima ? 'Terminar a aula' : p.ids.length ? 'Pular para a próxima parte' : 'Próxima parte', ic('right'))));
+      window.scrollTo(0, 0);
+    }).catch(() => corpo.replaceChildren(el('div', { class: 'aviso', text: 'Não consegui abrir a aula agora. Tente de novo com internet.' })));
+  }
   function botaoNovo() {
     const at = plano().atuais || {};
     const nomes = ORDEM_NOVO.filter((m) => at[m]).map((m) => topo(m, at[m]).nome);
@@ -520,9 +572,10 @@ body:has(#barra-q:not([hidden])) main{padding-bottom:calc(170px + env(safe-area-
         el('div', { class: 'novo-barra' }, el('span', { style: `width:${p}%` })),
         el('p', { class: 'small muted', text: det }),
         el('div', { class: 'novo-bts' },
-          lista.length ? el('button', { class: 'btn sm', type: 'button', onclick: () => { aulasBox.hidden = !aulasBox.hidden; } }, '🎥 Aula') : null,
-          el('button', { class: 'btn sm', type: 'button', onclick: () => ir(`estudo/${m}/${t}`) }, '📖 Conteúdo'),
-          s.fechado ? null : el('button', { class: 'btn primary sm', type: 'button', onclick: () => abreNovo(k) }, '✏️ Questões')),
+          el('button', { class: 'btn sm' + (s.aulaFim ? '' : ' primary'), type: 'button', onclick: () => abreAula(m, t) }, s.aulaFim ? '📚 Rever a aula' : (s.aula ? '📚 Continuar a aula' : '📚 Aula guiada')),
+          lista.length ? el('button', { class: 'btn sm', type: 'button', onclick: () => { aulasBox.hidden = !aulasBox.hidden; } }, '🎥 Vídeo') : null,
+          el('button', { class: 'btn sm', type: 'button', onclick: () => ir(`estudo/${m}/${t}`) }, '📖 Página inteira'),
+          s.fechado ? null : el('button', { class: 'btn sm' + (s.aulaFim ? ' primary' : ''), type: 'button', onclick: () => abreNovo(k) }, '✏️ Questões')),
         aulasBox));
     });
     main.append(grade, el('p', { class: 'small muted', style: 'margin-top:16px', text: 'Como funciona: começa com a cola aberta. 3 acertos seguidos → a cola fica escondida (libera depois de 20 s). Mais 3 → sem cola. 2 erros seguidos → a rodinha volta. Fecha o tema quem acerta 8 de 10 sem cola.' }));
@@ -620,7 +673,7 @@ body:has(#barra-q:not([hidden])) main{padding-bottom:calc(170px + env(safe-area-
     for (let i = 0; i < blocos.length; i++) {
       const ln = blocos[i];
       let mm;
-      if (!ln.trim()) { fecha(); continue; }
+      if (!ln.trim() || ln.startsWith('?? ')) { fecha(); continue; }
       if ((mm = ln.match(/^(#{2,3}) (.*)/))) { fecha(); out.push(`<h${mm[1].length}>${inl(mm[2])}</h${mm[1].length}>`); }
       else if ((mm = ln.match(/^[-*] (.*)/))) { if (lista !== 'ul') { fecha(); lista = 'ul'; lista_itens = []; } lista_itens.push(`<li>${inl(mm[1])}</li>`); }
       else if ((mm = ln.match(/^\d+\. (.*)/))) { if (lista !== 'ol') { fecha(); lista = 'ol'; lista_itens = []; } lista_itens.push(`<li>${inl(mm[1])}</li>`); }
@@ -687,7 +740,7 @@ body:has(#barra-q:not([hidden])) main{padding-bottom:calc(170px + env(safe-area-
   }
   function cabecalho(q) {
     const pos = S.modo === 'novo' ? `questão ${S.pos + 1}` : S.fila.length > 1 ? `${S.pos + 1} de ${S.fila.length}` : '';
-    const modo = { fx: 'Fixação', rev: 'Revisão', sim: 'Simulado', novo: 'Matéria nova' }[S.modo];
+    const modo = { fx: 'Fixação', rev: 'Revisão', sim: 'Simulado', novo: 'Matéria nova', aula: 'Aula guiada' }[S.modo];
     return el('div', { class: 'qhead' },
       el('button', { class: 'btn sm', onclick: () => voltar() }, ic('left'), 'Sair'),
       modo ? el('span', { class: 'pill', style: 'background:var(--focus);color:#fff', text: modo }) : null,
@@ -699,6 +752,7 @@ body:has(#barra-q:not([hidden])) main{padding-bottom:calc(170px + env(safe-area-
   function voltar() {
     if (S.modo === 'sim') { if (!confirm('Sair do simulado? O tempo continua contando e você pode voltar pela aba Simulado.')) return; ir('simulado'); return; }
     if (S.modo === 'fx' && S.pilha) return retoma();
+    if (S.modo === 'aula' && S.aulaVolta) { S.modo = 'livre'; ir(S.aulaVolta); return; }
     const o = S.origem || 'inicio'; S.modo = 'livre'; S.novo = null; ir(o);
   }
   function retoma() { const p = S.pilha; S.pilha = null; Object.assign(S, p); ir('q/' + S.fila[S.pos]); }
@@ -708,6 +762,7 @@ body:has(#barra-q:not([hidden])) main{padding-bottom:calc(170px + env(safe-area-
     const o = S.origem || 'inicio', m = S.modo; S.modo = 'livre';
     if (m === 'fx') { toast('Fixação concluída!'); if (S.pilha) return retoma(); ir(o); return; }
     if (m === 'rev') { toast('Revisão concluída!'); ir('revisar'); return; }
+    if (m === 'aula') { toast(o === 'novo' ? 'Aula concluída! Agora é com as questões. 💪' : 'Boa! Bora para a próxima parte.'); ir(o); return; }
     toast('Fim da lista.'); ir(o);
   }
   function renderEnem(q) {
