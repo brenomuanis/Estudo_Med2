@@ -225,6 +225,8 @@ body:has(#barra-q:not([hidden])) main{padding-bottom:calc(170px + env(safe-area-
 .aula-pratica{padding:14px 16px;border-radius:14px;border:2px solid var(--focus);display:flex;flex-direction:column;gap:6px;align-items:flex-start}
 .aula-pratica p{margin:0}
 .aula-nav{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.novo-grande{display:block;width:100%;margin:12px 0 4px;padding:16px;border:0;border-radius:14px;background:var(--c);color:#fff;font:inherit;font-size:1.1rem;font-weight:700;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.18)}
+.novo-grande:active{transform:scale(.98)}
 
 </style>
 </head>
@@ -571,11 +573,12 @@ body:has(#barra-q:not([hidden])) main{padding-bottom:calc(170px + env(safe-area-
         el('h2', { text: tp.nome }),
         el('div', { class: 'novo-barra' }, el('span', { style: `width:${p}%` })),
         el('p', { class: 'small muted', text: det }),
+        s.fechado ? null : el('button', { class: 'novo-grande', type: 'button', onclick: () => s.aulaFim ? abreNovo(k) : abreAula(m, t) }, s.aulaFim ? '✏️ Fazer questões até fechar' : (s.aula ? `📚 Continuar a aula (parte ${s.aula + 1})` : '📚 Começar a aula')),
         el('div', { class: 'novo-bts' },
-          el('button', { class: 'btn sm' + (s.aulaFim ? '' : ' primary'), type: 'button', onclick: () => abreAula(m, t) }, s.aulaFim ? '📚 Rever a aula' : (s.aula ? '📚 Continuar a aula' : '📚 Aula guiada')),
+          s.aulaFim ? el('button', { class: 'btn sm', type: 'button', onclick: () => abreAula(m, t) }, '📚 Rever a aula') : null,
           lista.length ? el('button', { class: 'btn sm', type: 'button', onclick: () => { aulasBox.hidden = !aulasBox.hidden; } }, '🎥 Vídeo') : null,
           el('button', { class: 'btn sm', type: 'button', onclick: () => ir(`estudo/${m}/${t}`) }, '📖 Página inteira'),
-          s.fechado ? null : el('button', { class: 'btn sm' + (s.aulaFim ? ' primary' : ''), type: 'button', onclick: () => abreNovo(k) }, '✏️ Questões')),
+          s.fechado || s.aulaFim ? null : el('button', { class: 'btn sm', type: 'button', onclick: () => abreNovo(k) }, '✏️ Só questões')),
         aulasBox));
     });
     main.append(grade, el('p', { class: 'small muted', style: 'margin-top:16px', text: 'Como funciona: começa com a cola aberta. 3 acertos seguidos → a cola fica escondida (libera depois de 20 s). Mais 3 → sem cola. 2 erros seguidos → a rodinha volta. Fecha o tema quem acerta 8 de 10 sem cola.' }));
