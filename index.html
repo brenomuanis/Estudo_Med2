@@ -281,6 +281,13 @@ body:has(#barra-q:not([hidden])) main{padding-bottom:calc(170px + env(safe-area-
   const MOTIVOS = [['conteudo', 'Não sabia o conteúdo'], ['leitura', 'Li errado'], ['conta', 'Errei a conta'], ['atencao', 'Falta de atenção'], ['tempo', 'Faltou tempo'], ['chute', 'Chutei']];
   let META = null, QS = [], BY = new Map(), ENEM = [], ANALISE = null;
   const CHAVE = 'ein-progresso-v1';
+  // fonte das questões: 'ein' (Einstein), 'fuv' (Fuvest) ou 'ambos'
+  try { const qp = new URLSearchParams(location.search).get('fonte'); if (['ein', 'fuv', 'ambos'].includes(qp)) localStorage.setItem('ein-fonte', qp); } catch (e) {}
+  const FONTE = ['ein', 'fuv', 'ambos'].includes(localStorage.getItem('ein-fonte')) ? localStorage.getItem('ein-fonte') : 'ein';
+  const NOMEF = { ein: 'Einstein', fuv: 'Fuvest', ambos: 'Einstein + Fuvest' };
+  const doBanca = { ein: 'do Einstein', fuv: 'da Fuvest', ambos: 'do Einstein e da Fuvest' }[FONTE];
+  const ehFuv = (id) => id[0] === 'F';
+  function trocaFonte(f) { localStorage.setItem('ein-fonte', f); S.sim = null; try { localStorage.removeItem('ein-simulado-atual'); } catch (e) {} location.hash = 'inicio'; location.reload(); }
   let P = { r: {}, srs: {}, sims: [] };
   const S = { fila: [], pos: 0, modo: 'livre', origem: null, timer: null, t0: 0, sim: null, filtroMat: null, novo: null };
 
@@ -288,7 +295,7 @@ body:has(#barra-q:not([hidden])) main{padding-bottom:calc(170px + env(safe-area-
   const topo = (m, t) => (META.topicos[m] || []).find((x) => x.id === t) || { nome: t, desc: '' };
   const hoje = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 6e4) / 864e5);
   const pct = (a, b) => (b ? Math.round((100 * a) / b) : 0);
-  const rotEd = (ed) => META.edicoes.find((e) => e.id === ed).rotulo;
+  const rotEd = (ed) => { const e = META.edicoes.find((x) => x.id === ed); return (FONTE === 'ambos' ? (ehFuv(ed) ? 'Fuvest ' : 'Einstein ') : '') + e.rotulo; };
   const emb = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   const isEnem = (id) => id[0] === 'N';
   const pega = (id) => BY.get(id);
@@ -313,7 +320,8 @@ body:has(#barra-q:not([hidden])) main{padding-bottom:calc(170px + env(safe-area-
     }
     salvaP();
   }
-  const pendentesRev = () => Object.entries(P.srs).filter(([id, s]) => s.due <= hoje() && BY.has(id)).map(([id]) => id);
+  const visivel = (id) => BY.has(id) && (isEnem(id) || FONTE === 'ambos' || ehFuv(id) === (FONTE === 'fuv'));
+  const pendentesRev = () => Object.entries(P.srs).filter(([id, s]) => s.due <= hoje() && visivel(id)).map(([id]) => id);
   function atualizaBadge() { const b = $('#badge-rev'); if (!b || !META) return; const n = pendentesRev().length; b.hidden = !n; b.textContent = n; }
 
   // ---------- navegação ----------
@@ -368,8 +376,9 @@ body:has(#barra-q:not([hidden])) main{padding-bottom:calc(170px + env(safe-area-
     const feitas = todas.filter((q) => P.r[q.id]); const certas = feitas.filter((q) => acertou(P.r[q.id]));
     const rev = pendentesRev().length;
     main.append(
-      el('h1', { text: 'Einstein · Medicina' }),
-      el('p', { class: 'muted', style: 'margin-top:0', text: 'Natureza e Matemática, 2016 a 2027' }),
+      el('h1', { text: FONTE === 'ein' ? 'Einstein · Medicina' : FONTE === 'fuv' ? 'Fuvest · 1ª fase' : 'Einstein + Fuvest' }),
+      el('p', { class: 'muted', style: 'margin-top:0', text: 'Natureza e Matemática' }),
+      seletorFonte(),
       botaoNovo(),
       el('div', { class: 'card hero' }, anel(pct(feitas.length, todas.length)),
         el('div', { class: 'grid g4' },
@@ -383,9 +392,14 @@ body:has(#barra-q:not([hidden])) main{padding-bottom:calc(170px + env(safe-area-
         acao('clock', 'var(--mat)', 'Simulado', '25 objetivas no formato da prova, com tempo', () => ir('simulado')),
         acao('chart', 'var(--qui)', 'O que mais cai', 'Distribuição por matéria e tópico', () => ir('dist'))),
       el('h2', { style: 'margin-top:22px', text: 'Matérias' }), cartoesMaterias());
-    const erros = Object.entries(P.r).filter(([id, r]) => errou(r) && BY.has(id) && !isEnem(id)).sort((a, b) => b[1].d - a[1].d).slice(0, 5);
+    const erros = Object.entries(P.r).filter(([id, r]) => errou(r) && visivel(id) && !isEnem(id)).sort((a, b) => b[1].d - a[1].d).slice(0, 5);
     if (erros.length) main.append(el('h2', { style: 'margin-top:22px', text: 'Últimos erros' }), el('div', { class: 'lista' }, erros.map(([id]) => itemQ(pega(id), erros.map(([x]) => x), 'inicio'))));
     main.append(el('p', { class: 'small muted', style: 'margin-top:24px' }, el('a', { href: '#mais', text: 'Backup, modo offline e sobre o app' })));
+  }
+  function seletorFonte() {
+    return el('div', { class: 'chips', role: 'group', 'aria-label': 'Banca das questões', style: 'margin:6px 0 14px' },
+      [['ein', 'Só Einstein'], ['fuv', 'Só Fuvest'], ['ambos', 'Os dois']].map(([k, t]) =>
+        el('button', { class: 'btn sm' + (FONTE === k ? ' primary' : ''), type: 'button', 'aria-pressed': String(FONTE === k), onclick: () => { if (FONTE !== k) trocaFonte(k); } }, t)));
   }
   function botaoEstudar() {
     let cfg = {}; try { cfg = JSON.parse(localStorage.getItem('ein-mix-v1')) || {}; } catch (e) {}
@@ -442,7 +456,7 @@ body:has(#barra-q:not([hidden])) main{padding-bottom:calc(170px + env(safe-area-
   function avisoNivel(ev) {
     if (ev.fechou) { setTimeout(confete, 100); return el('div', { class: 'nvmsg fechou' }, el('b', { text: '🏆 TEMA FECHADO!' }), el('span', { text: '8 de 10 sem cola. Aluno lazy não chega aqui. Agora peça ao Claude o próximo tema!' })); }
     if (ev.subiu === 2) return el('div', { class: 'nvmsg' }, el('b', { text: '🟡 Subiu de nível: cola escondida' }), el('span', { text: 'Agora tenta lembrar antes. A cola só aparece depois de 20 segundos.' }));
-    if (ev.subiu === 3) return el('div', { class: 'nvmsg' }, el('b', { text: '🔴 Subiu de nível: sem cola!' }), el('span', { text: 'Modo Einstein ligado. Acerte 8 das próximas 10 para fechar o tema.' }));
+    if (ev.subiu === 3) return el('div', { class: 'nvmsg' }, el('b', { text: '🔴 Subiu de nível: sem cola!' }), el('span', { text: 'Modo prova ligado. Acerte 8 das próximas 10 para fechar o tema.' }));
     if (ev.desceu) return el('div', { class: 'nvmsg calmo' }, el('b', { text: '🚲 Rodinha de volta, sem drama' }), el('span', { text: ev.desceu === 1 ? 'A cola voltou a ficar aberta por umas questões.' : 'A cola voltou (escondida). Respira e segue.' }));
     return null;
   }
@@ -586,7 +600,7 @@ body:has(#barra-q:not([hidden])) main{padding-bottom:calc(170px + env(safe-area-
   function cartoesMaterias() {
     return el('div', { class: 'mats' }, META.ordem.map((m) => {
       const r = resumoM(m);
-      const porProva = m === 'matematica' ? '10 objetivas + 1 discursiva por prova' : '5 objetivas + 1 discursiva por prova';
+      const porProva = FONTE === 'ein' ? (m === 'matematica' ? '10 objetivas + 1 discursiva por prova' : '5 objetivas + 1 discursiva por prova') : `cerca de ${Math.round(r.total / META.edicoes.length)} questões por prova`;
       return el('button', { class: 'mat', type: 'button', style: `--mc:${COR[m]}`, onclick: () => ir('mat/' + m) },
         el('b', { text: nomeM(m) }), el('div', { class: 'small muted', text: porProva }),
         el('div', { class: 'prog' }, el('i', { style: `width:${pct(r.feitas, r.total)}%` })),
@@ -607,7 +621,7 @@ body:has(#barra-q:not([hidden])) main{padding-bottom:calc(170px + env(safe-area-
       el('p', { class: 'muted', style: 'margin-top:0', text: `${r.total} questões · ${r.feitas} feitas` + (r.feitas ? ` · ${pct(r.certas, r.feitas)}% de acerto` : '') }),
       el('div', { class: 'chips', style: 'margin:10px 0 16px' },
         el('button', { class: 'btn sm primary', onclick: () => sorteia(qs.filter((q) => q.tipo === 'objetiva').map((q) => q.id), 'mat/' + m) }, ic('shuffle'), 'Sortear objetivas'),
-        el('button', { class: 'btn sm', onclick: () => sorteia(qs.filter((q) => q.tipo === 'discursiva').map((q) => q.id), 'mat/' + m) }, 'Discursivas')));
+        qs.some((q) => q.tipo === 'discursiva') ? el('button', { class: 'btn sm', onclick: () => sorteia(qs.filter((q) => q.tipo === 'discursiva').map((q) => q.id), 'mat/' + m) }, 'Discursivas') : null));
     const ts = META.topicos[m].map((t) => ({ t, info: topicoInfo(m, t.id), qs: questoesTopico(m, t.id) })).filter((x) => x.qs.length).sort((a, b) => b.info.total - a.info.total);
     main.append(el('div', { class: 'topicos' }, ts.map(({ t, info, qs: tq }) => {
       const feitas = tq.filter((q) => P.r[q.id]), certas = feitas.filter((q) => acertou(P.r[q.id]));
@@ -655,11 +669,11 @@ body:has(#barra-q:not([hidden])) main{padding-bottom:calc(170px + env(safe-area-
       el('h1', {}, el('span', { class: 'dot', style: `background:${COR[m]};width:14px;height:14px` }), tp.nome),
       el('p', { class: 'muted', style: 'margin-top:0', text: nomeM(m) + ' · ' + tp.desc }),
       corpo,
-      el('div', { class: 'card' }, el('h2', { text: 'O que já caiu no Einstein' }),
+      el('div', { class: 'card' }, el('h2', { text: 'O que já caiu ' + doBanca.replace('do Einstein e da Fuvest', 'no Einstein e na Fuvest').replace('do Einstein', 'no Einstein').replace('da Fuvest', 'na Fuvest') }),
         el('p', { class: 'small muted', text: `${info.total} questões em ${META.edicoes.length} provas · caiu em ${Math.round(info.chance * 100)}% delas · ${info.conta_pct}% com conta` }),
         el('ul', {}, subs.map((s) => el('li', { text: s })))),
       el('div', { class: 'grid g2' },
-        el('button', { class: 'btn', onclick: () => sorteia(questoesTopico(m, t).map((q) => q.id), `estudo/${m}/${t}`) }, ic('shuffle'), 'Questões do Einstein'),
+        el('button', { class: 'btn', onclick: () => sorteia(questoesTopico(m, t).map((q) => q.id), `estudo/${m}/${t}`) }, ic('shuffle'), 'Questões ' + doBanca),
         enemT.length ? el('button', { class: 'btn', onclick: () => abreFila(enemT.slice().sort((a, b) => (a.nivel || 999) - (b.nivel || 999)).map((q) => q.id), 'livre', `estudo/${m}/${t}`) }, `Treino ENEM, do mais fácil (${enemT.length})`) : null)));
   }
 
@@ -913,9 +927,9 @@ body:has(#barra-q:not([hidden])) main{padding-bottom:calc(170px + env(safe-area-
     'GOOOOL! ⚽', 'Cirúrgico! 🩺', 'Brabo demais! 😎', 'Na mosca! 🎯', 'Aula dada! 📚', 'Sem chance pro erro! 🛡️', 'Que isso, hein?! 🩻',
     'Tá voando! ✈️', 'Acertou com estilo! 💅', 'Calculou e matou! 🧮', 'Diagnóstico correto! 🔬', 'Monstro! 👹', 'Craque! ⭐', 'Lindo de ver! 🌈',
     'Bateu e voltou! 🏓', 'Xeque-mate! ♟️', 'Inacreditável! 🤯', 'Tá on fire! 🔥🔥', 'Respeita! 🫡', 'Show de bola! 🏀', 'Mais um pra conta! ➕'];
-  const PIADAS = ['Cada acerto é um passo a mais rumo ao Einstein.', 'Você está melhorando a cada questão.', 'Continua assim que a vaga vem!', 'Seu cérebro agradece. Bora pra próxima!',
+  const PIADAS = ['Cada acerto é um passo a mais rumo à aprovação.', 'Você está melhorando a cada questão.', 'Continua assim que a vaga vem!', 'Seu cérebro agradece. Bora pra próxima!',
     'Seus neurônios estão fazendo sinapse em ritmo de festa. 🧠🎶', 'Se continuar assim, o jaleco já pode ir pra lavanderia. 🥼',
-    'A banca do Einstein acabou de sentir um calafrio. 🥶', 'Suas mitocôndrias estão produzindo ATP de orgulho. ⚡',
+    'A banca acabou de sentir um calafrio. 🥶', 'Suas mitocôndrias estão produzindo ATP de orgulho. ⚡',
     'Isso foi mais limpo que centro cirúrgico. 🧼', 'Daqui a pouco o app vai pedir pra você me ensinar. 😅',
     'Futuro jaleco branco passando… abram caminho! 🚑', 'Seu QI acabou de subir uns pontinhos. 📈', 'A dopamina agradece. Mais uma? 😏',
     'Newton, Mendel e Lavoisier estão aplaudindo de pé. 👏', 'Se acerto desse fosse plantão, você tava de folga. 😴',
@@ -926,7 +940,7 @@ body:has(#barra-q:not([hidden])) main{padding-bottom:calc(170px + env(safe-area-
     'Probabilidade de você passar: aumentando a cada clique. 🎲', 'Tá estudando ou tá passeando? Porque parece fácil! 🚶',
     'Já pode cobrar consulta. 💸', 'Uma questão por vez, e o sonho vai ficando real. 🌟', 'Só mais uma e você vira lenda. 🏆'];
   function festa(q) {
-    const todas = Object.entries(P.r).filter(([id]) => BY.has(id) || id.startsWith('N'));
+    const todas = Object.entries(P.r).filter(([id]) => visivel(id) || id.startsWith('N'));
     const ordem = todas.slice().sort((a, b) => a[1].d - b[1].d);
     // sequência de acertos atual
     // a sequência recomeça todo dia: conta só as respostas de hoje
@@ -994,7 +1008,7 @@ body:has(#barra-q:not([hidden])) main{padding-bottom:calc(170px + env(safe-area-
     const passo2 = el('div', { class: 'passo' }, el('span', { class: 'nro', text: '2' }), el('div', { style: 'flex:1' },
       el('b', { text: 'Leia a resolução e reveja a matéria' }), el('div', { class: 'small muted', text: `Ela está no fim da imagem da questão, acima. Tópico: ${tp.nome}.` }),
       el('button', { class: 'btn sm', style: 'margin-top:8px', onclick: () => ir(`estudo/${q.m}/${q.t}`) }, ic('book'), `Estudar ${tp.nome}`)));
-    const fonte = fx.length ? (isEnem(fx[0]) ? 'do ENEM, das mais fáceis para as mais difíceis' : 'do Einstein, do mesmo tópico') : '';
+    const fonte = fx.length ? (isEnem(fx[0]) ? 'do ENEM, das mais fáceis para as mais difíceis' : doBanca + ', do mesmo tópico') : '';
     const passo3 = el('div', { class: 'passo' }, el('span', { class: 'nro', text: '3' }), el('div', { style: 'flex:1' },
       el('b', { text: fx.length && !isEnem(fx[0]) ? 'Fixe com 3 questões do mesmo tópico' : 'Fixe com 3 questões mais fáceis' }),
       fx.length ? el('div', { class: 'small muted', text: `${fx.length} questões de ${tp.nome} ${fonte}.` }) : el('div', { class: 'small muted', text: 'Você já acertou todas as outras questões deste tópico.' }),
@@ -1006,13 +1020,13 @@ body:has(#barra-q:not([hidden])) main{padding-bottom:calc(170px + env(safe-area-
   // ---------- revisão ----------
   function vRevisar(main) {
     const due = pendentesRev();
-    const futuras = Object.entries(P.srs).filter(([id, s]) => s.due > hoje() && BY.has(id));
+    const futuras = Object.entries(P.srs).filter(([id, s]) => s.due > hoje() && visivel(id));
     main.append(el('h1', { text: 'Revisar' }), el('p', { class: 'muted', style: 'margin-top:0', text: 'Cada erro volta depois de 1, 3, 7 e 21 dias. Acertando todas as vezes, a questão sai da revisão.' }),
       el('div', { class: 'card' }, el('h2', { text: due.length ? `${due.length} para hoje` : 'Nada para hoje' }),
         el('p', { class: 'small muted', text: futuras.length ? `${futuras.length} questões agendadas para os próximos dias.` : 'Quando você errar uma questão, ela aparece aqui no dia seguinte.' }),
         due.length ? el('button', { class: 'btn primary', onclick: () => abreFila(emb(due), 'rev', 'revisar') }, ic('play'), 'Começar a revisão') : null));
     // caderno de erros: motivos
-    const erros = Object.entries(P.r).filter(([id, r]) => errou(r) && BY.has(id));
+    const erros = Object.entries(P.r).filter(([id, r]) => errou(r) && visivel(id));
     if (erros.length) {
       const cont = {}; erros.forEach(([, r]) => { const k = r.mot || 'sem'; cont[k] = (cont[k] || 0) + 1; });
       const mx = Math.max(...Object.values(cont));
@@ -1103,9 +1117,16 @@ body:has(#barra-q:not([hidden])) main{padding-bottom:calc(170px + env(safe-area-
 
   // ---------- distribuição, mais ----------
   function vDist(main) {
-    const f = el('iframe', { class: 'dist', src: 'distribuicao.html', title: 'Distribuição da prova', scrolling: 'no' });
+    if (FONTE === 'ambos') {
+      const q = (location.hash.split('/')[1]) || '';
+      if (!q) { main.append(el('h1', { text: 'O que mais cai' }), el('p', { class: 'muted', text: 'As duas bancas têm perfis diferentes, então o raio-x é separado. Qual você quer ver?' }),
+        el('div', { class: 'chips' }, el('button', { class: 'btn primary', onclick: () => ir('dist/ein') }, 'Einstein'), el('button', { class: 'btn primary', onclick: () => ir('dist/fuv') }, 'Fuvest'))); return; }
+    }
+    const qual = FONTE === 'ambos' ? location.hash.split('/')[1] : FONTE;
+    const f = el('iframe', { class: 'dist', src: qual === 'fuv' ? 'distribuicao-fuvest.html' : 'distribuicao.html', title: 'Distribuição da prova', scrolling: 'no' });
     const ajusta = () => { try { f.style.height = f.contentDocument.documentElement.scrollHeight + 'px'; } catch (e) {} };
     f.addEventListener('load', () => { ajusta(); try { new ResizeObserver(ajusta).observe(f.contentDocument.body); } catch (e) {} });
+    if (FONTE === 'ambos') main.append(el('button', { class: 'btn sm', onclick: () => ir('dist') }, ic('left'), 'Trocar de banca'));
     main.append(f);
   }
   function vMais(main) {
@@ -1117,13 +1138,13 @@ body:has(#barra-q:not([hidden])) main{padding-bottom:calc(170px + env(safe-area-
           el('button', { class: 'btn sm', onclick: exporta }, 'Exportar backup'),
           el('label', { class: 'btn sm' }, 'Importar backup', el('input', { type: 'file', accept: 'application/json', hidden: true, onchange: importa }))), info),
       el('div', { class: 'card' }, el('h2', { text: 'Sobre' }),
-        el('p', { class: 'small', text: `${QS.length} questões de Natureza e Matemática do vestibular de Medicina do Einstein (${META.edicoes.length} provas, 2016 a 2027) e ${ENEM.length} questões de Natureza do ENEM para a fixação.` }),
-        el('p', { class: 'small muted', text: 'Questões e resoluções comentadas: provas do Einstein com resolução do Curso Objetivo. Uso pessoal de estudo.' })));
+        el('p', { class: 'small', text: `${QS.length} questões de Natureza e Matemática ${doBanca} (${META.edicoes.length} provas) e ${ENEM.length} questões de Natureza do ENEM para a fixação.` }),
+        el('p', { class: 'small muted', text: 'Questões e resoluções comentadas: provas do Einstein e da Fuvest (1ª fase) com resolução do Curso Objetivo. Uso pessoal de estudo.' })));
     const v = localStorage.getItem('ein-versao'); info.textContent = v ? `Versão baixada: ${v}` : '';
   }
   function exporta() {
     const b = new Blob([JSON.stringify(P)], { type: 'application/json' });
-    const a = el('a', { href: URL.createObjectURL(b), download: `einstein-progresso-${new Date().toISOString().slice(0, 10)}.json` });
+    const a = el('a', { href: URL.createObjectURL(b), download: `estudo-progresso-${new Date().toISOString().slice(0, 10)}.json` });
     document.body.append(a); a.click(); a.remove();
   }
   function importa(e) {
@@ -1211,10 +1232,44 @@ body:has(#barra-q:not([hidden])) main{padding-bottom:calc(170px + env(safe-area-
     }
     throw new Error(u);
   }
-  Promise.all(['dados/einstein.json', 'dados/enem.json', 'dados/analise.json'].map(pegaJson))
-    .then(([e, n, a]) => {
-      META = e.meta; QS = e.questoes; ANALISE = a;
-      QS.forEach((q) => BY.set(q.id, q));
+  // junta o progresso do app antigo da Fuvest (fuv-progresso-v1), uma única vez
+  function migraFuvest() {
+    try {
+      if (localStorage.getItem('ein-migrou-fuv')) return;
+      const x = JSON.parse(localStorage.getItem('fuv-progresso-v1'));
+      if (x && x.r) {
+        Object.entries(x.r).forEach(([id, v]) => { P.r['F' + id] = v; });
+        Object.entries(x.srs || {}).forEach(([id, v]) => { P.srs['F' + id] = v; });
+        (x.sims || []).forEach((m) => P.sims.push(Object.assign({}, m, { ed: m.ed === 'mix' ? 'mix' : 'F' + m.ed })));
+        localStorage.setItem(CHAVE, JSON.stringify(P));
+      }
+      localStorage.setItem('ein-migrou-fuv', '1');
+    } catch (e) {}
+  }
+  function juntaAnalise(a, b) {
+    const pa = a.resumo.provas, pb = b.resumo.provas, mapa = new Map();
+    const chave = (t) => t.materia + '/' + t.topico;
+    a.topicos.forEach((t) => mapa.set(chave(t), [t, null])); b.topicos.forEach((t) => { const c = chave(t); mapa.set(c, [(mapa.get(c) || [null])[0], t]); });
+    const topicos = [...mapa.values()].map(([x, y]) => {
+      if (!x || !y) return Object.assign({}, x || y);
+      const tot = x.total + y.total;
+      return Object.assign({}, x, { total: tot, objetivas: x.objetivas + y.objetivas, discursivas: x.discursivas + y.discursivas,
+        chance: (x.chance * pa + y.chance * pb) / (pa + pb), por_prova: tot / (pa + pb), conta_pct: tot ? Math.round((x.conta_pct * x.total + y.conta_pct * y.total) / tot) : 0,
+        prioridade: Math.max(x.prioridade || 0, y.prioridade || 0), subtopicos: [...new Set((x.subtopicos || []).concat(y.subtopicos || []))] });
+    });
+    return Object.assign({}, a, { topicos, resumo: Object.assign({}, a.resumo, { provas: pa + pb }) });
+  }
+  Promise.all(['dados/einstein.json', 'dados/enem.json', 'dados/analise.json', 'dados/fuvest.json', 'dados/analise_fuvest.json'].map(pegaJson))
+    .then(([e, n, a, f, af]) => {
+      META = e.meta;
+      const eds = e.meta.edicoes.map((x) => Object.assign({}, x)).concat(f.meta.edicoes.map((x) => Object.assign({}, x, { id: 'F' + x.id })));
+      const ehF = (ed) => ed[0] === 'F';
+      META.edicoes = eds.filter((x) => FONTE === 'ambos' || (FONTE === 'fuv') === ehF(x.id));
+      const todas = e.questoes.concat(f.questoes);
+      todas.forEach((q) => BY.set(q.id, q));
+      QS = todas.filter((q) => FONTE === 'ambos' || (FONTE === 'fuv') === ehFuv(q.id));
+      ANALISE = FONTE === 'ein' ? a : FONTE === 'fuv' ? af : juntaAnalise(a, af);
+      migraFuvest(); carregaP();
       ENEM = n.map((q) => Object.assign(q, { id: 'N' + q.id }));
       ENEM.forEach((q) => BY.set(q.id, q));
       atualizaBadge(); rota(); preparaOffline();
